@@ -1,30 +1,55 @@
-/* Program layout inherits the site's fonts, palette, controls and light/dark themes. */
-.program-intro{padding:calc(var(--nav-h) + 56px) 0 48px;background:var(--ground-2);border-bottom:1px solid var(--line)}
-.program-intro h1{font-size:clamp(2.5rem,6vw,4.6rem);max-width:20ch;font-weight:500}
-.program-date{color:var(--gold);margin:0 0 20px;font-weight:600;font-size:1rem}
-.program-description{max-width:62ch;color:var(--muted);margin:24px 0 28px;font-size:1.05rem}
-.program-views{display:flex;flex-wrap:wrap;gap:12px}
-.program-notice{font-size:.95rem;color:var(--muted);padding:24px 0;border-bottom:1px solid var(--line);margin:0}
-.program-days{padding:48px 0 72px;display:grid;gap:64px}
-.program-page .day{min-width:0}
-.program-page .day header{margin-bottom:24px}
-.program-page .day h2{max-width:none;font-size:clamp(1.8rem,3.5vw,2.7rem)}
-.program-page table{width:100%;border-collapse:collapse;text-align:left}
-.program-page th{font-size:.9rem;color:var(--muted);font-weight:600}
-.program-page th,.program-page td{padding:16px 20px;border-bottom:1px solid var(--line);vertical-align:top}
-.program-page th:first-child,.program-page td:first-child{padding-left:0;width:170px;white-space:nowrap}
-.program-page td:first-child{font-weight:600;font-variant-numeric:tabular-nums;color:var(--gold)}
-.program-page td:last-child{padding-right:0}
-.program-page[data-view=detailed] td:last-child{color:var(--muted);width:30%}
-.program-panel{margin-top:28px;padding:24px 0;border-bottom:1px solid var(--line)}
-.program-panel h3{margin:0 0 12px}.program-panel p{color:var(--muted);margin:0 0 16px}.program-panel ul{padding-left:20px;columns:2;column-gap:32px}.program-panel li{padding:4px 0;break-inside:avoid}
-@media(max-width:650px){.program-intro{padding-top:calc(var(--nav-h) + 32px)}.program-days{gap:40px}.program-page table,.program-page tbody,.program-page tr,.program-page td{display:block}.program-page thead{display:none}.program-page tr{padding:16px 0;border-bottom:1px solid var(--line)}.program-page td,.program-page td:first-child,.program-page[data-view=detailed] td:last-child{border:0;padding:2px 0;width:auto;white-space:normal}.program-page[data-view=detailed] td:last-child{font-size:.95rem}.program-panel ul{columns:1}}
+/* Koi 26' program (program.html, build.js programBody; js/site.js program() sets .is-now / .is-next while the conference runs) */
+.prog-hero{padding:calc(var(--nav-h) + clamp(40px,6vw,80px)) 0 clamp(36px,5vw,56px);background:var(--ground-2);border-bottom:1px solid var(--line)}
+.prog-hero h1{font-size:clamp(2.6rem,6vw,5rem);margin:0}
+.prog-hero__theme{font-family:'Bricolage Grotesque',sans-serif;font-size:clamp(1.5rem,3vw,2.2rem);font-weight:500;letter-spacing:-.03em;color:var(--orange-2);margin:.4rem 0 1.4rem}
+.prog-hero__when{font-size:1.15rem;font-weight:600;line-height:1.45;margin:0;max-width:60ch}
+.prog-hero__when span{display:block;font-weight:400;font-size:.98rem;color:var(--muted)}
+.prog-hero__verses{color:var(--muted);font-size:.95rem;margin:.9rem 0 0}
+.prog-hero__verses a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.prog-hero__actions{margin-top:28px;gap:12px}
+.prog-days{position:sticky;top:var(--nav-h);z-index:5;background:var(--ground);border-bottom:1px solid var(--line)}
+.prog-days .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.prog-days a{display:grid;padding:14px 0 12px;color:var(--ink);text-decoration:none;border-bottom:2px solid transparent;transition:border-color .2s}
+.prog-days a + a{padding-left:clamp(12px,3vw,32px);border-left:1px solid var(--line)}
+.prog-days a:hover,.prog-days a.is-on{border-bottom-color:var(--orange)}
+.prog-days b{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.prog-days span{font-family:'Bricolage Grotesque',sans-serif;font-size:clamp(1rem,2.2vw,1.25rem);font-weight:500;letter-spacing:-.02em}
+.prog__day{padding:clamp(48px,6vw,88px) 0;border-bottom:1px solid var(--line);scroll-margin-top:calc(var(--nav-h) + 64px)}
+.prog__grid{display:grid;gap:28px}
+.prog__n{font-size:.74rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin:0}
+.prog__head h2{font-size:clamp(2rem,4vw,3.2rem);margin:.4rem 0 .6rem}
+.prog__focus{color:var(--muted);margin:0;max-width:32ch}
+.prog__rows,.prog__sub{list-style:none;margin:0;padding:0}
+.prog__row{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:16px;padding:14px 0;border-top:1px solid var(--line);align-items:baseline}
+.prog__rows > .prog__row:last-child{border-bottom:1px solid var(--line)}
+.prog__time{font-variant-numeric:tabular-nums;font-weight:600;font-size:.95rem;white-space:nowrap}
+.prog__to{display:inline-block;margin:0 .35em;font-weight:400;font-size:.8rem;color:var(--faint)}
+.prog__title{font-size:1.02rem}
+.prog__row--key > .prog__what > .prog__title{font-family:'Bricolage Grotesque',sans-serif;font-size:1.2rem;font-weight:500;letter-spacing:-.015em}
+.prog__row--end .prog__title{color:var(--muted)}
+.prog__sub{margin-top:12px;border-left:2px solid var(--orange);padding-left:16px}
+.prog__sub .prog__row{grid-template-columns:7.5rem minmax(0,1fr);padding:8px 0;border-top:0}
+.prog__sub .prog__time{font-weight:500;font-size:.86rem;color:var(--muted)}
+.prog__sub .prog__title{font-size:.95rem}
+.prog__part{padding:36px 0 14px}
+.prog__part h3{font-size:1.35rem;margin:0}
+.prog__part p{color:var(--muted);margin:.3rem 0 0}
+.prog__now{display:inline-block;margin-left:.6rem;padding:.2rem .5rem;border-radius:6px;font-size:.66rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;vertical-align:middle;background:var(--orange);color:#102e55}
+.prog__now[hidden]{display:none}
+.prog__row.is-next > .prog__what > .prog__now{background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.prog__row.is-now > .prog__time{color:var(--orange-2)}
+.prog__row.is-past > .prog__time,.prog__row.is-past > .prog__what > .prog__title{color:var(--faint)}
+.prog-close{background:var(--fellowship-deep,#0a203d);color:#fff;padding:clamp(56px,8vw,96px) 0}
+.prog-close__words{font-family:'Bricolage Grotesque',sans-serif;font-size:clamp(1.8rem,4vw,3rem);font-weight:500;letter-spacing:-.03em;line-height:1.15;color:#fff;margin:0 0 .6rem}
+.prog-close p{color:#d3dfed}
+.prog-close .row{margin-top:28px;gap:12px}
+.prog-close .btn--ghost{color:#fff;box-shadow:inset 0 0 0 1px #ffffff40}.prog-close .btn--ghost:hover{background:#ffffff14;color:#fff}
+@media(min-width:960px){.prog__grid{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:64px}.prog__head{position:sticky;top:calc(var(--nav-h) + 96px);align-self:start}}
+@media(max-width:560px){.prog__row{grid-template-columns:1fr;gap:4px}.prog__sub .prog__row{grid-template-columns:1fr}.prog-hero__actions .btn{width:100%;justify-content:center}.prog-days span{font-size:.95rem}}
+@media(prefers-reduced-motion:reduce){.prog-days a{transition:none}}
+@media print{.nav,.menu,.foot,.prog-days,.prog-hero__actions,.prog-close .row{display:none!important}.prog-hero{padding-top:0}.prog__day{padding:20px 0;break-inside:avoid}.prog__head{position:static}}
 
-.program-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:32px;border-bottom:1px solid var(--line)}
-.program-tabs button{text-align:left;padding:18px 20px;border-bottom:3px solid transparent;color:var(--muted);min-width:0}
-.program-tabs button b{display:block;font-size:1.15rem;font-weight:600;color:var(--ink)}
-.program-tabs button span{display:block;font-size:.95rem;margin-top:4px}
-.program-tabs button[aria-selected=true]{border-bottom-color:var(--orange);background:var(--soft);color:var(--ink)}
-.program-tabs button:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
-.program-page .day[hidden]{display:none}
-@media(max-width:560px){.program-tabs button{padding:14px 8px}.program-tabs button span{font-size:.85rem}.program-tabs button b{font-size:1rem}}
+.program-views{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.prog__leader{display:block;font-size:.93rem;color:var(--muted);margin-top:4px}
+.program-panel{margin-top:32px;padding-top:24px;border-top:1px solid var(--line)}
+.program-panel h3{margin:0 0 12px}.program-panel p{color:var(--muted)}.program-panel ul{padding-left:20px}.program-panel li{padding:4px 0}

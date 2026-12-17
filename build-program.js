@@ -5,12 +5,16 @@ for (const detailed of [false, true]) {
   const slug = detailed ? 'program-detailed' : 'program';
   const title = detailed ? 'Detailed program' : 'Program at a glance';
   const main = `<main id="main" class="program-page">
-<section class="program-intro"><div class="wrap">
-<p class="program-date">18–20 December 2026 · Lusaka</p><h1>${title}</h1>
-<p class="program-description">The RESET at Grace Exploits Event Center, Don Gordon Road, Chainama Minestone. All times are local to Lusaka (CAT).</p>
-<nav class="program-views" aria-label="Program views"><a class="btn ${detailed ? 'btn--ghost' : ''}" href="/program"${detailed ? '' : ' aria-current="page"'}>At a glance</a><a class="btn ${detailed ? '' : 'btn--ghost'}" href="/program-detailed"${detailed ? ' aria-current="page"' : ''}>Detailed timetable</a></nav>
-</div></section>
-<div class="wrap"><div class="program-tabs" role="tablist" aria-label="Conference day" id="day-tabs"></div><p class="program-notice">Schedule based on program version 1.5. Items marked for confirmation may change.</p><div id="days" class="program-days"></div></div>
+<section class="prog-hero" aria-labelledby="prog-title"><div class="wrap">
+  <h1 id="prog-title">Koi 26' program</h1>
+  <p class="prog-hero__theme">The RESET</p>
+  <p class="prog-hero__when"><span data-setting="k26_when">18 to 20 December 2026</span><span><span data-setting="k26_where">Grace Exploits Event Center, Don Gordon Road (opposite Don Gordon School), Chainama Minestone, Lusaka</span></span></p>
+  <p class="prog-hero__verses">Theme scriptures: <a href="https://www.biblegateway.com/passage/?search=Psalm%2051%3A10-12&amp;version=NKJV" target="_blank" rel="noopener">Psalm 51:10-12</a>, <a href="https://www.biblegateway.com/passage/?search=Isaiah%2043%3A18-19&amp;version=NKJV" target="_blank" rel="noopener">Isaiah 43:18-19</a>, <a href="https://www.biblegateway.com/passage/?search=2%20Corinthians%205%3A17&amp;version=NKJV" target="_blank" rel="noopener">2 Corinthians 5:17</a></p>
+  <div class="row prog-hero__actions"><a class="btn btn--ghost" href="/register">Register for Koi 26'</a><a class="btn btn--ghost" href="koi26.ics" download>Add to calendar</a></div>
+<nav class="program-views" aria-label="Program views"><a class="btn ${detailed ? 'btn--ghost' : ''}" href="/program"${detailed ? '' : ' aria-current="page"'}>Simplified program</a><a class="btn ${detailed ? '' : 'btn--ghost'}" href="/program-detailed"${detailed ? ' aria-current="page"' : ''}>Detailed program</a></nav></div></section>
+<nav class="prog-days" aria-label="Program days"><div class="wrap" id="day-tabs"></div></nav>
+<div id="days" class="prog"></div>
+<section class="prog-close"><div class="wrap"><p class="prog-close__words">Encounter. Renew. Transform. Multiply.</p><p>Love, connect, grow: like Christ, like family, like disciples.</p><div class="row"><a class="btn" href="/register">Register for Koi 26'</a><a class="btn btn--ghost" href="/k26#details">Venue, fees and directions</a></div></div></section>
 </main>`;
   let html = shell.replace(/<main id="main">[\s\S]*?<\/main>/, main)
     .replace(/<title>[\s\S]*?<\/title>/, `<title>Koi 26' ${title} | Koinonia Experience</title>`)
@@ -18,8 +22,8 @@ for (const detailed of [false, true]) {
     .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="https://koinonia.ccfczambia.org/${slug}">`)
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
     .replace(/<meta (?:property="og:|name="twitter:)[^>]*>/g, '')
-    .replace('</head>', '<link rel="stylesheet" href="/program.css?v=3"></head>')
+    .replace('</head>', '<link rel="stylesheet" href="/program.css?v=4"></head>')
     .replace('<body class="k26-page">', `<body class="k26-page" data-view="${detailed ? 'detailed' : 'simple'}">`)
-    .replace('</body>', '<script src="/program-data.js"></script><script src="/program-page.js?v=3"></script></body>');
+    .replace('</body>', '<script src="/program-data.js"></script><script src="/program-page.js?v=4"></script></body>');
   fs.writeFileSync(__dirname + '/' + slug + '.html', html);
 }
