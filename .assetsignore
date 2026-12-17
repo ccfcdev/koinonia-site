@@ -22,3 +22,8 @@ tools-*
 tools-*.py
 vercel.json
 wrangler.jsonc
+
+build-program.js
+package.json
+package-lock.json
+src

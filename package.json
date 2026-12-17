@@ -1,0 +1,22 @@
+{
+  "name": "koinonia-site",
+  "version": "1.0.0",
+  "description": "The annual family conference of Christ Connect Family Church. Intended for `koinonia.<church-domain>`.",
+  "scripts": {
+    "build:program": "esbuild src/program.jsx --bundle --minify --define:process.env.NODE_ENV='\"production\"' --outfile=program-page.js && node build-program.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ccfcdev/koinonia-site.git"
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "private": true
+}
