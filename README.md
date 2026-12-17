@@ -29,6 +29,6 @@ Colours: Koinonia Orange #FB7624, Fellowship Blue #013E87, Covenant Gold #886C2B
 - Source zips, staging and sheets live in git-ignored `assets/src/`.
 
 ## Program interactions
-The program uses a React component in `src/program.jsx` for Day 1–3 selection and the Simplified/Detailed toggle. It preserves the selected day when changing detail level and supports arrow keys, Home and End. The existing site styles provide the visual theme; transitions respect reduced motion.
+The program uses a React component in `src/program.jsx` for Day 1–3 navigation and the Simplified/Detailed toggle. Scrolling down or up automatically updates the highlighted day while all three schedules remain in a continuous flow. It preserves the selected day when changing detail level and supports arrow keys, Home and End. The existing site styles provide the visual theme; transitions respect reduced motion.
 
 After editing the component, run `npm ci` then `npm run build:program`. Commit the generated `program-page.js` and program HTML alongside the source so static hosting can serve the page without a runtime build.

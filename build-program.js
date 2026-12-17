@@ -21,8 +21,8 @@ for (const detailed of [false, true]) {
     .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="https://koinonia.ccfczambia.org/${slug}">`)
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
     .replace(/<meta (?:property="og:|name="twitter:)[^>]*>/g, '')
-    .replace('</head>', '<link rel="stylesheet" href="/program.css?v=6"></head>')
+    .replace('</head>', '<link rel="stylesheet" href="/program.css?v=9"></head>')
     .replace('<body class="k26-page">', `<body class="k26-page" data-view="${detailed ? 'detailed' : 'simple'}">`)
-    .replace('</body>', '<script src="/program-data.js?v=5"></script><script src="/program-page.js?v=6"></script></body>');
+    .replace('</body>', '<script src="/program-data.js?v=5"></script><script src="/program-page.js?v=9"></script></body>');
   fs.writeFileSync(__dirname + '/' + slug + '.html', html);
 }

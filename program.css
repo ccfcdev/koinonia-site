@@ -10,7 +10,7 @@
 .prog-days{position:sticky;top:var(--nav-h);z-index:5;background:var(--ground);border-bottom:1px solid var(--line)}
 .prog-days .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .prog-days button{display:grid;padding:14px 0 12px;color:var(--ink);text-decoration:none;border-bottom:2px solid transparent;transition:border-color .2s}
-.prog-days button + a{padding-left:clamp(12px,3vw,32px);border-left:1px solid var(--line)}
+.prog-days button + button{padding-left:clamp(12px,3vw,32px);border-left:1px solid var(--line)}
 .prog-days button:hover,.prog-days button.is-on{border-bottom-color:var(--orange)}
 .prog-days b{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .prog-days span{font-family:'Bricolage Grotesque',sans-serif;font-size:clamp(1rem,2.2vw,1.25rem);font-weight:500;letter-spacing:-.02em}
@@ -58,4 +58,4 @@
 
 .prog-days button{text-align:left}.prog-days button:focus-visible{outline:2px solid var(--orange);outline-offset:-3px}.prog-days button:active{background:var(--soft)}
 @keyframes program-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:no-preference){.program-enter .prog__grid{animation:program-enter .18s ease-out}}
+@media(prefers-reduced-motion:no-preference){.program-enter{animation:program-enter .18s ease-out}}
