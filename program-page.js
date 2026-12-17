@@ -1,8 +1,24 @@
 (function(){
   const detailed=document.body.dataset.view==='detailed';
   const root=document.getElementById('days');
-  for(const day of window.KOINONIA_PROGRAM){
-    const section=document.createElement('section'); section.className='day';
+  const tabs=document.getElementById('day-tabs');
+  const buttons=[], panels=[];
+  const requested=Number(location.hash.replace('#day-',''));
+  let active=requested>=1&&requested<=3?requested-1:0;
+  function selectDay(index, focus=false){
+    active=index;
+    buttons.forEach((button,i)=>{button.setAttribute('aria-selected',String(i===index));button.tabIndex=i===index?0:-1;panels[i].hidden=i!==index});
+    if(focus) buttons[index].focus();
+    history.replaceState(null,'','#day-'+(index+1));
+    document.querySelectorAll('.program-views a').forEach(link=>{link.hash='day-'+(index+1)});
+  }
+  for(const [index,day] of window.KOINONIA_PROGRAM.entries()){
+    const button=document.createElement('button');button.type='button';button.id='day-tab-'+(index+1);button.setAttribute('role','tab');button.setAttribute('aria-controls','day-panel-'+(index+1));
+    const label=document.createElement('b');label.textContent='Day '+(index+1);const date=document.createElement('span');date.textContent=day.day+' · '+(18+index)+' Dec';button.append(label,date);tabs.append(button);buttons.push(button);
+    button.addEventListener('click',()=>selectDay(index));
+    button.addEventListener('keydown',event=>{let next;if(event.key==='ArrowRight')next=(index+1)%3;else if(event.key==='ArrowLeft')next=(index+2)%3;else if(event.key==='Home')next=0;else if(event.key==='End')next=2;else return;event.preventDefault();selectDay(next,true)});
+
+    const section=document.createElement('section'); section.className='day';section.id='day-panel-'+(index+1);section.setAttribute('role','tabpanel');section.setAttribute('aria-labelledby',button.id);panels.push(section);
     const header=document.createElement('header');
     const h=document.createElement('h2');h.textContent=day.day+' · '+day.date;header.append(h);section.append(header);
     const table=document.createElement('table');
@@ -26,4 +42,5 @@
     }
     root.append(section);
   }
+  selectDay(active);
 })();

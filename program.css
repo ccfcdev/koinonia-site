@@ -19,3 +19,12 @@
 .program-panel{margin-top:28px;padding:24px 0;border-bottom:1px solid var(--line)}
 .program-panel h3{margin:0 0 12px}.program-panel p{color:var(--muted);margin:0 0 16px}.program-panel ul{padding-left:20px;columns:2;column-gap:32px}.program-panel li{padding:4px 0;break-inside:avoid}
 @media(max-width:650px){.program-intro{padding-top:calc(var(--nav-h) + 32px)}.program-days{gap:40px}.program-page table,.program-page tbody,.program-page tr,.program-page td{display:block}.program-page thead{display:none}.program-page tr{padding:16px 0;border-bottom:1px solid var(--line)}.program-page td,.program-page td:first-child,.program-page[data-view=detailed] td:last-child{border:0;padding:2px 0;width:auto;white-space:normal}.program-page[data-view=detailed] td:last-child{font-size:.95rem}.program-panel ul{columns:1}}
+
+.program-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:32px;border-bottom:1px solid var(--line)}
+.program-tabs button{text-align:left;padding:18px 20px;border-bottom:3px solid transparent;color:var(--muted);min-width:0}
+.program-tabs button b{display:block;font-size:1.15rem;font-weight:600;color:var(--ink)}
+.program-tabs button span{display:block;font-size:.95rem;margin-top:4px}
+.program-tabs button[aria-selected=true]{border-bottom-color:var(--orange);background:var(--soft);color:var(--ink)}
+.program-tabs button:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
+.program-page .day[hidden]{display:none}
+@media(max-width:560px){.program-tabs button{padding:14px 8px}.program-tabs button span{font-size:.85rem}.program-tabs button b{font-size:1rem}}
