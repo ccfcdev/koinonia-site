@@ -27,3 +27,8 @@ Colours: Koinonia Orange #FB7624, Fellowship Blue #013E87, Covenant Gold #886C2B
 - Without an edition the tool runs k25, as before.
 - `build.js` `EDITIONS.<ed>.photos` configures the photos page, the Moments tiles and the download prefix. `js/site.js` `photos()` reads its settings from data attributes.
 - Source zips, staging and sheets live in git-ignored `assets/src/`.
+
+## Program interactions
+The program uses a React component in `src/program.jsx` for Day 1–3 selection and the Simplified/Detailed toggle. It preserves the selected day when changing detail level and supports arrow keys, Home and End. The existing site styles provide the visual theme; transitions respect reduced motion.
+
+After editing the component, run `npm ci` then `npm run build:program`. Commit the generated `program-page.js` and program HTML alongside the source so static hosting can serve the page without a runtime build.
