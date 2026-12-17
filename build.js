@@ -419,3 +419,6 @@ function writeKb(pages, site){
 }
 
 writeKb(pages, { key:'koinonia', name:'Koinonia Experience', origin:'https://koinonia.ccfczambia.org' });
+
+// Generate program views with the same navigation, footer and theme as Koi 26.
+require('./build-program.js');
