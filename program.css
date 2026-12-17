@@ -53,3 +53,5 @@
 .prog__leader{display:block;font-size:.93rem;color:var(--muted);margin-top:4px}
 .program-panel{margin-top:32px;padding-top:24px;border-top:1px solid var(--line)}
 .program-panel h3{margin:0 0 12px}.program-panel p{color:var(--muted)}.program-panel ul{padding-left:20px}.program-panel li{padding:4px 0}
+
+.program-version{font-size:.9rem;color:var(--muted);margin-top:18px;max-width:65ch}.program-views button:focus-visible{outline:2px solid var(--orange);outline-offset:4px}

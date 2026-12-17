@@ -1,8 +1,11 @@
 (function(){
-  const detailed=document.body.dataset.view==='detailed';
+  const requestedView=new URLSearchParams(location.search).get('view');
+  let detailed=requestedView?requestedView==='detailed':document.body.dataset.view==='detailed';
   const root=document.getElementById('days');
   const tabs=document.getElementById('day-tabs');
   const focuses=['Fellowship, Personal Renewal & Consecration','Biblical Formation, Practical Transformation & Testimony','Communion & Missional Commissioning'];
+  function render(){
+  root.replaceChildren();tabs.replaceChildren();
   for(const [index,day] of window.KOINONIA_PROGRAM.entries()){
     const link=document.createElement('a');link.href='#day-'+(index+1);
     const label=document.createElement('b');label.textContent='Day '+(index+1);const date=document.createElement('span');date.textContent=day.day+' '+(18+index);link.append(label,date);tabs.append(link);
@@ -32,6 +35,15 @@
     }
     root.append(section);
   }
-  function updateDay(){const hash=location.hash||'#day-1';tabs.querySelectorAll('a').forEach(link=>{link.classList.toggle('is-on',link.hash===hash);if(link.hash===hash)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current')});document.querySelectorAll('.program-views a').forEach(link=>link.hash=hash)}
-  window.addEventListener('hashchange',updateDay);updateDay();
+  }
+  function updateDay(){const hash=location.hash||'#day-1';tabs.querySelectorAll('a').forEach(link=>{link.classList.toggle('is-on',link.hash===hash);if(link.hash===hash)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current')})}
+  function setView(value, updateUrl=true){
+    detailed=value==='detailed';document.body.dataset.view=detailed?'detailed':'simple';
+    document.querySelectorAll('[data-program-view]').forEach(button=>{const selected=button.dataset.programView===value;button.setAttribute('aria-pressed',String(selected));button.classList.toggle('btn--ghost',!selected)});
+    if(updateUrl){const url=new URL(location.href);url.searchParams.set('view',value);history.replaceState(null,'',url)}
+    render();updateDay();
+  }
+  document.querySelectorAll('[data-program-view]').forEach(button=>button.addEventListener('click',()=>setView(button.dataset.programView)));
+  window.addEventListener('hashchange',updateDay);
+  setView(detailed?'detailed':'simple',false);
 })();
