@@ -259,7 +259,7 @@ const k26Hero = (upcoming=false) => `<section class="k26-banner ${upcoming ? 'k2
   <div class="k26-banner__intro"><${upcoming ? 'h2' : 'h1'} id="k26-title">Koinonia 26' Experience</${upcoming ? 'h2' : 'h1'}></div>
   <a class="k26-banner__art" href="assets/img/k26-official-cream-v2.png" aria-label="Open the official Koinonia 26 banner">${k26Banner(!upcoming)}</a>
   <div class="k26-banner__copy"><div><h2>The RESET</h2><p>Deep in Christ. One in fellowship. Sent to multiply.</p></div>
-  <div class="k26-banner__booking">${upcoming ? k26Compact() : ''}<p class="k26-banner__date">${set('k26_when')}<br><span>Lusaka, Zambia</span></p><div class="row"><a class="btn" href="register.html">Register for Koi 26'</a><a class="btn btn--ghost" href="k26.html#details">Conference details</a></div></div></div>
+  <div class="k26-banner__booking">${upcoming ? k26Compact() : ''}<p class="k26-banner__date">${set('k26_when')}<br><span>Lusaka, Zambia</span></p><div class="row"><a class="btn" href="register.html">Register for Koi 26'</a><a class="btn btn--ghost" href="program.html">View the program</a><a class="btn btn--ghost" href="k26.html#details">Conference details</a></div></div></div>
 </div></section>`;
 function editionPage(e){
   const metaRows = [['When', e.when], ['Where', e.where], e.theme ? ['Theme', `"${e.theme}"`] : null, e.verses ? ['Theme scriptures', e.verses.map(vref).join(', ')] : null, e.cost ? ['Delegate fee', e.cost] : null].filter(Boolean);
