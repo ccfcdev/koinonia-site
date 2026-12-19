@@ -7,8 +7,54 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 const ease = 'cubic-bezier(.2,.8,.2,1)';
 
 function animate(element,keyframes,options={}) {
-  if (!element || reducedMotion()) return;
+  if (!element?.animate || reducedMotion()) return;
   return element.animate(keyframes,{duration:220,easing:ease,...options});
+}
+
+// React keeps outgoing surfaces mounted until their motion completes.
+function MotionLayer({open,className,surface,kind='sheet',children,...props}) {
+  const [retained,setRetained]=useState(open);
+  const layer=useRef(null);
+  useLayoutEffect(()=>{
+    if(!layer.current)return;
+    if(open)setRetained(true);
+    const panel=surface?layer.current.querySelector(surface):layer.current;
+    const resting={opacity:1,transform:'none'};
+    const away={opacity:0,transform:kind==='center'?'scale(.96)':'translateY(24px)'};
+    const motion=animate(panel,open?[away,resting]:[resting,away],{duration:open?270:170,fill:'both'});
+    const scrim=layer.current.querySelector('[class$="-scrim"]');
+    const fade=animate(scrim,open?[{opacity:0},{opacity:1}]:[{opacity:1},{opacity:0}],{duration:open?270:170,fill:'both'});
+    if(!open){
+      if(motion)motion.finished.then(()=>setRetained(false)).catch(()=>{});
+      else setRetained(false);
+    }
+    return()=>{motion?.cancel();fade?.cancel();};
+  },[open,surface,kind]);
+  if(!open&&!retained)return null;
+  return <div ref={layer} className={className} inert={!open} aria-hidden={!open||undefined} {...props}>{children}</div>;
+}
+
+function dismissDialog(dialog,onClosed) {
+  if(!dialog.open||dialog.dataset.dismissing)return;
+  dialog.dataset.dismissing='';
+  const finish=()=>{delete dialog.dataset.dismissing;if(dialog.open)dialog.close();onClosed?.();};
+  const motion=animate(dialog,[{opacity:1,transform:'none'},{opacity:0,transform:dialog.id==='ld-compose'?'translateY(28px)':'scale(.96)'}],{duration:180,fill:'forwards'});
+  if(motion)motion.finished.then(()=>{finish();motion.cancel();}).catch(()=>delete dialog.dataset.dismissing);
+  else finish();
+}
+
+function useEntrance(ref,visible,frames,options) {
+  useLayoutEffect(()=>{
+    if(!visible)return;
+    const animation=animate(ref.current,frames,options);
+    return()=>animation?.cancel();
+  },[visible]);
+}
+
+function Spinner() {
+  const ref=useRef(null);
+  useEntrance(ref,true,[{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:750,iterations:Infinity,easing:'linear'});
+  return <span ref={ref} className="ld-spinner" aria-hidden="true"/>;
 }
 
 function MediaIcon({camera=false}) {
@@ -18,7 +64,7 @@ function MediaIcon({camera=false}) {
 }
 
 function SessionPicker({sessions,value,onChange,busy,open,setOpen}) {
-  const trigger = useRef(null), selected = useRef(null);
+  const trigger = useRef(null), selected = useRef(null), chevron=useRef(null);
   const current = sessions.find(session=>session.from===value);
   function choose(session) {
     onChange(session.from);
@@ -27,6 +73,7 @@ function SessionPicker({sessions,value,onChange,busy,open,setOpen}) {
   }
   useLayoutEffect(()=>{
     if(open) selected.current?.focus({preventScroll:true});
+    animate(chevron.current,[{transform:`rotate(${open?0:180}deg)`},{transform:`rotate(${open?180:0}deg)`}],{duration:220});
   },[open]);
   return <div className="ld-choice">
     <label htmlFor="ld-choice">When was this?</label>
@@ -35,9 +82,9 @@ function SessionPicker({sessions,value,onChange,busy,open,setOpen}) {
     </select>
     <button ref={trigger} type="button" id="ld-choice-btn" className="ld-session-trigger" disabled={busy}
       aria-haspopup="listbox" aria-expanded={open} aria-controls="ld-choice-btn-list" onClick={()=>setOpen(!open)}>
-      <span><strong>{current?.name}</strong>{current?.to&&<small>{current.from} – {current.to}</small>}</span><span aria-hidden="true">⌄</span>
+      <span><strong>{current?.name}</strong>{current?.to&&<small>{current.from} – {current.to}</small>}</span><span ref={chevron} aria-hidden="true" style={{transform:`rotate(${open?180:0}deg)`}}>⌄</span>
     </button>
-    {open&&<div className="ld-picker-layer">
+    <MotionLayer open={open} className="ld-picker-layer" surface=".ld-picker-sheet">
       <button type="button" aria-label="Close programme picker" className="ld-picker-scrim" onClick={()=>setOpen(false)}/>
       <div className="ld-picker-sheet" role="listbox" id="ld-choice-btn-list" aria-label="When was this?" onKeyDown={event=>{
         const items=[...event.currentTarget.querySelectorAll('[role=option]')];
@@ -57,7 +104,7 @@ function SessionPicker({sessions,value,onChange,busy,open,setOpen}) {
           </button>)}
         </div>
       </div>
-    </div>}
+    </MotionLayer>
   </div>;
 }
 
@@ -95,13 +142,12 @@ const Composer = forwardRef(function Composer({dialog,day,sessions,onCamera,onPo
   function dismiss(){
     if(closing.current)return;
     closing.current=true;
-    const motion=animate(dialog,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(12px)'}],{duration:155});
-    if(!motion){closing.current=false;dialog.close();return;}
-    motion.finished.catch(()=>{}).finally(()=>{closing.current=false;if(dialog.open)dialog.close();});
+    dismissDialog(dialog,()=>{closing.current=false;});
   }
   function close() {
     if(busyRef.current||closing.current) return;
     if(picker){setPicker(false);return;}
+    if(discard){setDiscard(false);return;}
     if(mediaRef.current||caption.trim()){setDiscard(true);return;}
     dismiss();
   }
@@ -114,7 +160,7 @@ const Composer = forwardRef(function Composer({dialog,day,sessions,onCamera,onPo
     const cancel=e=>{e.preventDefault();close();};
     dialog.addEventListener('cancel',cancel);
     return ()=>dialog.removeEventListener('cancel',cancel);
-  },[caption,picker]);
+  },[caption,picker,discard]);
   useLayoutEffect(()=>{
     dialog.toggleAttribute('data-media',!!media);
     dialog.dataset.composerMode=mode;
@@ -135,11 +181,11 @@ const Composer = forwardRef(function Composer({dialog,day,sessions,onCamera,onPo
   }));
   async function share(event){
     event.preventDefault();
-    if(busyRef.current||(!caption.trim()&&!mediaRef.current))return;
+    if(busyRef.current||dialog.hasAttribute('data-dismissing')||(!caption.trim()&&!mediaRef.current))return;
     busyRef.current=true;setBusy(true);feedback('Posting…');
     try{
       await onPost(caption.trim(),mediaRef.current?.file,session);
-      dialog.close();onSuccess();
+      dismissDialog(dialog,onSuccess);
     }catch(error){feedback(error.message||'Could not post. Try again.');}
     finally{busyRef.current=false;setBusy(false);}
   }
@@ -166,32 +212,87 @@ const Composer = forwardRef(function Composer({dialog,day,sessions,onCamera,onPo
     <SessionPicker sessions={sessions} value={session} onChange={setSession} busy={busy} open={picker} setOpen={setPicker}/>
     <div className="ld-message">
       <textarea ref={fieldRef} aria-label={media?'Story caption':'Story text'} rows={media?1:3} maxLength={300} disabled={busy} value={caption} onChange={e=>setCaption(e.target.value)} placeholder={media?'Add a caption…':'Write a status…'}/>
-      <button type="submit" className="ld-send" disabled={!ready||busy} aria-label="Share story">{busy?<span className="ld-spinner" aria-hidden="true"/>:<span aria-hidden="true">➤</span>}</button>
+      <button type="submit" className="ld-send" disabled={!ready||busy} aria-label="Share story">{busy?<Spinner/>:<span aria-hidden="true">➤</span>}</button>
     </div>
     <p id="ld-note" role="status" aria-live="polite">{message}</p>
-    {discard&&<div className="ld-discard" role="alertdialog" aria-label="Discard story?">
+    <MotionLayer open={discard} className="ld-discard" kind="center" role="alertdialog" aria-label="Discard story?">
       <strong>Discard this story?</strong><p>Your draft will be lost.</p>
       <button type="button" onClick={()=>setDiscard(false)}>Keep editing</button>
       <button type="button" onClick={dismiss}>Discard</button>
-    </div>}
+    </MotionLayer>
   </form>;
 });
 
-const ViewerControls=forwardRef(function ViewerControls({onDownload,onRemove,onPause,onClose,viewer},ref){
+const ViewerControls=forwardRef(function ViewerControls({onDownload,onShare,onRemove,onPause,onClose,viewer},ref){
   const [story,setStory]=useState({label:'',removable:false,video:false,paused:false});
   const [busy,setBusy]=useState(false);
   const [feedback,setFeedback]=useState('');
+  const [share,setShare]=useState(null), [preparing,setPreparing]=useState(false);
+  const shareRequest=useRef(0), lastShare=useRef(null);
+  if(share)lastShare.current=share;
+  const shareInfo=share||lastShare.current;
   useImperativeHandle(ref,()=>({update:patch=>setStory(current=>({...current,...patch}))}));
   useEffect(()=>{
     if(!viewer.open||!story.id)return;
-    const frame=requestAnimationFrame(()=>animate(viewer.querySelector('#ld-frame'),[{opacity:.55},{opacity:1}],{duration:170}));
+    const frame=requestAnimationFrame(()=>animate(viewer.querySelector('#ld-frame'),[{opacity:.45,transform:'scale(.99)'},{opacity:1,transform:'none'}],{duration:210}));
     return()=>cancelAnimationFrame(frame);
   },[story.id,viewer]);
   useEffect(()=>{
-    const reset=()=>setFeedback('');
+    const reset=()=>{setFeedback('');closeShare();};
     viewer.addEventListener('close',reset);
     return ()=>viewer.removeEventListener('close',reset);
   },[viewer]);
+  useEffect(()=>{closeShare();},[story.id]);
+  useEffect(()=>{
+    if(share) viewer.querySelector('.ld-share-head button')?.focus({preventScroll:true});
+  },[!!share]);
+  function closeShare(){
+    shareRequest.current++;
+    setShare(null);
+    setPreparing(false);
+    if(viewer.open&&viewer.querySelector('.ld-share-layer')?.contains(document.activeElement))viewer.querySelector('#ld-share')?.focus({preventScroll:true});
+  }
+  function nativeData(info){
+    if(typeof navigator.share !== 'function')return null;
+    const links={title:info.title,text:info.linkText,url:info.url};
+    const files=info.file ? {title:info.title,text:info.text,files:[info.file]} : null;
+    if(files&&navigator.canShare?.({files:files.files}))return files;
+    return !navigator.canShare||navigator.canShare(links) ? links : null;
+  }
+  async function nativeShare(data,info){
+    const request=shareRequest.current;
+    try{await navigator.share(data);if(request===shareRequest.current)closeShare();}
+    catch(error){
+      if(error.name!=='AbortError'&&request===shareRequest.current){
+        if(info)setShare(info);
+        setFeedback('Could not share. Try copying the link.');
+      }
+    }
+  }
+  function beginShare(){
+    let info;
+    try{info=onShare();}catch{setFeedback('Story unavailable');return;}
+    const data=nativeData(info);
+    // Invoke the OS sheet synchronously from the tap when the story file is already loaded.
+    if(data&&(!info.media||data.files)){
+      nativeShare(data,info);
+      return;
+    }
+    setShare(info);
+    if(info.media&&!info.file&&typeof navigator.share==='function'){
+      const request=++shareRequest.current;
+      setPreparing(true);
+      info.loadFile().then(file=>{
+        if(request===shareRequest.current)setShare({...info,file});
+      }).catch(()=>{}).finally(()=>{
+        if(request===shareRequest.current)setPreparing(false);
+      });
+    }
+  }
+  async function copyLink(){
+    try{await navigator.clipboard.writeText(share.url);setFeedback('Story link copied');closeShare();}
+    catch{setFeedback('Select the story link to copy it.');}
+  }
   async function download(){
     if(busy)return;
     setBusy(true);setFeedback('Preparing download…');
@@ -204,18 +305,54 @@ const ViewerControls=forwardRef(function ViewerControls({onDownload,onRemove,onP
     <button type="button" id="ld-remove" hidden={!story.removable} onClick={onRemove}>Remove</button>
     <button type="button" id="ld-pause" hidden={story.video} onClick={onPause}>{story.paused?'Play':'Pause'}</button>
     <button type="button" id="ld-download" aria-label="Download story" title="Download story" onClick={download} disabled={busy}>
-      {busy?<span className="ld-spinner" aria-hidden="true"/>:<span aria-hidden="true">↓</span>}
+      {busy?<Spinner/>:<span aria-hidden="true">↓</span>}
     </button>
-    <button type="button" aria-label="Close stories" className="ld-close" onClick={onClose}>×</button>
+    <button type="button" id="ld-share" aria-label="Share story" title="Share story" onClick={beginShare}>
+      <svg className="ld-share-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V2m-4 4 4-4 4 4M7 8H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-2"/></svg>
+    </button>
+    <button type="button" aria-label="Close stories" className="ld-close" onClick={()=>{if(share)closeShare();else onClose();}}>×</button>
     <span className="ld-download-feedback" role="status">{feedback}</span>
+    {shareInfo&&<MotionLayer open={!!share} className="ld-share-layer" surface=".ld-share-sheet" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeShare();}}}>
+      <button className="ld-share-scrim" type="button" onClick={closeShare} aria-label="Close sharing options"/>
+      <section className="ld-share-sheet" role="dialog" aria-label="Share story options">
+        <div className="ld-share-head"><strong>Share story</strong><button type="button" aria-label="Close sharing options" onClick={closeShare}>×</button></div>
+        {typeof navigator.share==='function'&&<button type="button" className="ld-share-apps" disabled={preparing||!nativeData(shareInfo)} onClick={()=>nativeShare(nativeData(shareInfo),shareInfo)}>
+          {preparing?'Preparing media…':nativeData(shareInfo)?.files?'Share media to apps':'Share link to apps'}
+        </button>}
+        <a className="ld-share-whatsapp" href={'https://wa.me/?text='+encodeURIComponent(shareInfo.linkText+'\n'+shareInfo.url)} target="_blank" rel="noopener">Share link on WhatsApp <span aria-hidden="true">↗</span></a>
+        <button type="button" className="ld-share-copy" onClick={copyLink}>Copy story link</button>
+        <input aria-label="Story link" value={shareInfo.url} readOnly onFocus={e=>e.target.select()}/>
+      </section>
+    </MotionLayer>}
   </>;
 });
 
 const Filters=forwardRef(function Filters({onChange},ref){
   const [kind,setKind]=useState('all');
+  const group=useRef(null), indicator=useRef(null), previous=useRef(null);
   useImperativeHandle(ref,()=>({select:setKind}));
-  return <div role="group" aria-label="Media type" className="ld-media-filters">
+  // The selected underline glides between filters and settles without moving the labels.
+  useLayoutEffect(()=>{
+    function position(withMotion){
+      const next=group.current?.querySelector('[aria-pressed=true]');
+      if(!next?.offsetWidth)return;
+      const target={left:next.offsetLeft,width:next.offsetWidth};
+      const line=indicator.current;
+      Object.assign(line.style,{left:`${target.left}px`,width:`${target.width}px`});
+      if(withMotion&&previous.current){
+        const before=previous.current;
+        animate(line,[{transform:`translateX(${before.left-target.left}px) scaleX(${before.width/target.width})`},{transform:'none'}],{duration:310});
+      }
+      previous.current=target;
+    }
+    position(true);
+    const observer=new ResizeObserver(()=>position(false));
+    observer.observe(group.current);
+    return()=>observer.disconnect();
+  },[kind]);
+  return <div ref={group} role="group" aria-label="Media type" className="ld-media-filters">
     {[['all','All'],['image','Photos'],['video','Videos']].map(([value,label])=><button key={value} type="button" data-kind={value} aria-pressed={kind===value} onClick={()=>{setKind(value);onChange(value);}}>{label}</button>)}
+    <span ref={indicator} className="ld-filter-indicator" aria-hidden="true"/>
   </div>;
 });
 
@@ -244,6 +381,7 @@ const CameraChrome=forwardRef(function CameraChrome({onClose,onFlip,onMode,onShu
 
 // A React effect binds consistent press and presentation feedback to the native media dialogs.
 function LiveMotion({root}) {
+  const toastRef=useRef(null);
   const [notice,setNotice]=useState('');
   useEffect(()=>{
     let timer;
@@ -251,16 +389,27 @@ function LiveMotion({root}) {
     root.addEventListener('koi:notice',notify);
     return()=>{clearTimeout(timer);root.removeEventListener('koi:notice',notify);};
   },[root]);
-  useEffect(()=>{
-    let pressed;
+  useEntrance(toastRef,!!notice,[{opacity:0,transform:'translate(-50%,10px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:240});
+  useLayoutEffect(()=>{
+    let pressed, pressMotion;
     function press(event){
       const button=event.target.closest('button:not(:disabled), a[href]');
       if(!button||!root.contains(button))return;
-      pressed=button;button.classList.add('ld-pressed');
+      unpress();pressed=button;pressMotion=animate(button,[{transform:'none'},{transform:'scale(.96)'}],{duration:105,fill:'forwards'});
     }
-    function unpress(){pressed?.classList.remove('ld-pressed');pressed=null;}
+    function unpress(){if(!pressed)return;pressMotion?.cancel();animate(pressed,[{transform:'scale(.96)'},{transform:'none'}],{duration:170});pressed=null;}
     function dialogMotion(dialog){
-      if(dialog.open)animate(dialog,[{opacity:.45,transform:dialog.id==='ld-compose'?'translateY(18px) scale(.99)':'scale(.985)'},{opacity:1,transform:'none'}],{duration:240});
+      if(!dialog.open)return;
+      const from=dialog.id==='ld-view'?'scale(.88) translateY(22px)':dialog.id==='ld-compose'?'translateY(32px) scale(.98)':'scale(.96)';
+      const source=dialog.id==='ld-view'&&document.querySelector('.ld-story[data-opening]');
+      if(source){
+        const card=source.getBoundingClientRect(), box=dialog.getBoundingClientRect();
+        dialog.style.transformOrigin=`${Math.max(0,Math.min(box.width,card.x+card.width/2-box.x))}px ${Math.max(0,Math.min(box.height,card.y+card.height/2-box.y))}px`;
+        source.removeAttribute('data-opening');
+      }
+      const motion=animate(dialog,[{opacity:.25,transform:from},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.18,.8,.22,1)'});
+      if(motion)motion.finished.catch(()=>{}).finally(()=>{dialog.style.transformOrigin='';});
+      else dialog.style.transformOrigin='';
     }
     const observer=new MutationObserver(records=>{
       for(const {target,attributeName} of records){
@@ -273,7 +422,63 @@ function LiveMotion({root}) {
     for(const event of ['pointerup','pointercancel'])window.addEventListener(event,unpress);
     return()=>{observer.disconnect();root.removeEventListener('pointerdown',press);for(const event of ['pointerup','pointercancel'])window.removeEventListener(event,unpress);};
   },[root]);
-  return <div className="ld-success-toast" role="status" hidden={!notice}><span aria-hidden="true">✓</span>{notice}</div>;
+  useLayoutEffect(()=>{
+    const running=new WeakMap();
+    function toggle(event){
+      const summary=event.target.closest('summary');
+      if(!summary||!root.contains(summary)||reducedMotion())return;
+      const details=summary.parentElement;
+      if(details.tagName!=='DETAILS')return;
+      event.preventDefault();
+      const pending=running.get(details);
+      const start=details.getBoundingClientRect().height;
+      pending?.animation.cancel();
+      const opening=pending?!pending.opening:!details.open;
+      details.open=true;
+      const end=opening?details.getBoundingClientRect().height:summary.getBoundingClientRect().height;
+      const animation=animate(details,[{height:`${start}px`,overflow:'clip'},{height:`${end}px`,overflow:'clip'}],{duration:240,fill:'both'});
+      if(!animation){details.open=opening;return;}
+      running.set(details,{animation,opening});
+      animation.finished.then(()=>{
+        details.open=opening;running.delete(details);animation.cancel();
+      }).catch(()=>{});
+    }
+    root.addEventListener('click',toggle);
+    return()=>root.removeEventListener('click',toggle);
+  },[root]);
+  useLayoutEffect(()=>{
+    const html=document.documentElement;
+    html.dataset.liveMotion='';
+    const surfaces='.nmenu__panel,.nav__menu,.csel__pop,.csel__scrim,.menu,.menu__veil';
+    const previous=new WeakMap(), active=new WeakMap();
+    function popupMotion(element){
+      if(!element.matches(surfaces))return;
+      const open=element.classList.contains('is-open');
+      if(previous.get(element)===open)return;
+      previous.set(element,open);
+      active.get(element)?.cancel();
+      if(!open&&element.hidden)return;
+      const drawer=element.matches('.menu'), veil=element.matches('.menu__veil,.csel__scrim'), sheet=element.matches('.csel__pop--sheet');
+      const transform=drawer?'translateX(100%)':sheet?'translateY(28px)':'translateY(-7px) scale(.96)';
+      const hidden={opacity:0,transform:veil?'none':transform,visibility:'visible'};
+      const shown={opacity:1,transform:'none',visibility:'visible'};
+      const animation=animate(element,open?[hidden,shown]:[shown,hidden],{duration:open?320:190});
+      if(animation)active.set(element,animation);
+    }
+    for(const element of document.querySelectorAll(surfaces))previous.set(element,element.classList.contains('is-open'));
+    const observer=new MutationObserver(records=>{
+      for(const record of records){
+        if(record.type==='attributes')popupMotion(record.target);
+        else for(const child of record.addedNodes)if(child instanceof Element){
+          if(child.matches(surfaces)&&child.classList.contains('is-open'))popupMotion(child);
+          child.querySelectorAll(surfaces).forEach(element=>{if(element.classList.contains('is-open'))popupMotion(element);});
+        }
+      }
+    });
+    observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+    return()=>{observer.disconnect();delete html.dataset.liveMotion;};
+  },[]);
+  return <div ref={toastRef} className="ld-success-toast" role="status" hidden={!notice}><span aria-hidden="true">✓</span>{notice}</div>;
 }
 
 window.KoiLiveUI={
@@ -297,5 +502,5 @@ window.KoiLiveUI={
     flushSync(()=>createRoot(node).render(<Filters ref={ref} {...props}/>));
     return {select:kind=>flushSync(()=>ref.current.select(kind))};
   },
-  motion(node,root){createRoot(node).render(<LiveMotion root={root}/>);}
+  motion(node,root){flushSync(()=>createRoot(node).render(<LiveMotion root={root}/>));return {dismiss:dismissDialog};}
 };
