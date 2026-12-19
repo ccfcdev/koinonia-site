@@ -2,7 +2,10 @@
   const $ = selector => document.querySelector(selector);
   const root = $('.ld'), start = Date.parse(root.dataset.start), days = Number(root.dataset.days);
   const today = () => Math.floor((Date.now() - start) / 86400000) + 1;
-  const requested = Number(new URLSearchParams(location.search).get('day'));
+  const query = new URLSearchParams(location.search);
+  const requested = Number(query.get('day'));
+  const requestedStory = query.get('story');
+  let openedSharedStory = false;
   const day = Number.isInteger(requested) && requested >= 1 && requested <= days
     ? requested : Math.max(1, Math.min(today(), days));
   const gate = $('#ld-gate');
@@ -144,6 +147,7 @@
     try {
       const blob = await api.download(path);
       if (downloads.get(el) !== token) return;
+      token.blob = blob;
       token.url = URL.createObjectURL(blob);
       el.src = token.url;
     } catch {
@@ -244,7 +248,7 @@
       for (const story of matches) {
         const card = tile(story,session);
         const position = visible.push(story)-1;
-        card.onclick = () => { playback = visible; viewer.showModal(); show(position); };
+        card.onclick = () => { playback = visible; card.dataset.opening = ""; viewer.showModal(); show(position); };
         if (story.id === activeId) card.dataset.active = 'true';
         group.lastChild.append(card);
       }
@@ -253,6 +257,12 @@
     }
     $('#ld-no-match').hidden = !stories.length || !!visible.length;
     $('#ld-count').textContent = stories.length ? String(visible.length) : '';
+    if (requestedStory && !openedSharedStory && visible.some(story=>story.id === requestedStory)) {
+      openedSharedStory = true;
+      playback = visible;
+      viewer.showModal();
+      show(visible.findIndex(story=>story.id === requestedStory));
+    }
   }
   function show(i) {
     timer?.cancel();
@@ -499,36 +509,83 @@
   const maxMediaSize = 25*1024*1024, still=$('#ld-still'), clip=$('#ld-clip');
   const selectMedia = chosen => composerUI.chooseMedia(chosen);
 
-  async function downloadCurrent() {
+  function currentStory() {
     const story=playback?.[index];
-    if (!story || phase() !== initial) throw Error('Story unavailable');
-    let blob, extension='txt';
-    if (story.media) {
-      if (story.media.path) blob=await api.download(story.media.path);
-      else if (story.media.url) {
-        const response=await fetch(story.media.url);
-        if (!response.ok) throw Error('Media unavailable');
-        blob=await response.blob();
-      }
-      if (!blob?.size) throw Error('Media unavailable');
-      const extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'};
-      extension=extensions[blob.type] || story.media.path?.split('.').pop() || (story.media.type==='video'?'mp4':'jpg');
-    } else blob=new Blob([story.body],{type:'text/plain;charset=utf-8'});
+    if (!story || phase() !== initial || !viewer.open) throw Error('Story unavailable');
+    return story;
+  }
+
+  function storyFile(story,blob) {
+    const extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'};
+    const extension=story.media ? extensions[blob.type] || story.media.path?.split('.').pop() || (story.media.type==='video'?'mp4':'jpg') : 'txt';
+    return new File([blob],'Koi26-Day'+day+'-'+story.id+'.'+extension,{type:blob.type});
+  }
+
+  function cachedStoryFile(story) {
+    if (!story.media) return storyFile(story,new Blob([story.body],{type:'text/plain;charset=utf-8'}));
+    const element=frame.querySelector('img,video');
+    const blob=downloads.get(element)?.blob;
+    return blob?.size ? storyFile(story,blob) : null;
+  }
+
+  async function loadStoryFile(story) {
+    const cached=cachedStoryFile(story);
+    if (cached) return cached;
+    let blob;
+    if (story.media.path) blob=await api.download(story.media.path);
+    else if (story.media.url) {
+      const response=await fetch(story.media.url);
+      if (!response.ok) throw Error('Media unavailable');
+      blob=await response.blob();
+    }
+    if (!blob?.size || phase() !== initial) throw Error('Media unavailable');
+    return storyFile(story,blob);
+  }
+
+  async function downloadCurrent() {
+    const file=await loadStoryFile(currentStory());
     if (phase() !== initial) throw Error('Story unavailable');
-    const url=URL.createObjectURL(blob);
+    const url=URL.createObjectURL(file);
     const link=document.createElement('a');
     link.href=url;
-    link.download='Koi26-Day'+day+'-'+story.id+'.'+extension;
+    link.download=file.name;
     viewer.append(link);
     try { link.click(); } finally { link.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000); }
   }
-  const viewerUI=window.KoiLiveUI.viewer($('#ld-view-actions'),{viewer,onDownload:downloadCurrent,onRemove:removeCurrent,onPause:togglePause,onClose:()=>viewer.close()});
-  window.KoiLiveUI.motion($('#ld-motion'),root);
+
+  function prepareShare() {
+    const story=currentStory();
+    if (!story.media || story.media.type !== 'video') {
+      if(!paused) togglePause();
+    } else frame.querySelector('video')?.pause();
+    // Links always use the guarded story viewer and never the underlying media URL.
+    const url=new URL('/live',location.origin);
+    url.searchParams.set('day',day);
+    url.searchParams.set('story',story.id);
+    const label='Koi 26 · Day '+day+' · '+groupOf(story).name;
+    return {
+      title:label,
+      url:url.href,
+      text:story.body || label,
+      linkText:archive ? label : story.body || label,
+      media:!!story.media,
+      file:story.media ? cachedStoryFile(story) : null,
+      async loadFile(){
+        if(currentStory().id !== story.id) throw Error('Story changed');
+        const file=await loadStoryFile(story);
+        if(currentStory().id !== story.id) throw Error('Story changed');
+        return file;
+      }
+    };
+  }
+  const viewerUI=window.KoiLiveUI.viewer($('#ld-view-actions'),{viewer,onDownload:downloadCurrent,onShare:prepareShare,onRemove:removeCurrent,onPause:togglePause,onClose:()=>{timer?.pause();frame.querySelector('video')?.pause();motionUI.dismiss(viewer);}});
+  const motionUI=window.KoiLiveUI.motion($('#ld-motion'),root);
+  viewer.addEventListener('cancel',e=>{e.preventDefault();timer?.pause();frame.querySelector('video')?.pause();motionUI.dismiss(viewer);});
 
   // One camera screen, with native capture as a fallback on browsers without live camera access.
   const camera = $('#ld-capture'), cameraPreview = $('#ld-camera-preview');
   const cameraUI=window.KoiLiveUI.camera($('#ld-camera-ui'),{
-    onClose:()=>camera.close(),onFlip:flipCamera,onMode:chooseCameraMode,
+    onClose:()=>{releaseCamera();motionUI.dismiss(camera); },onFlip:flipCamera,onMode:chooseCameraMode,
     onShutter:pressShutter,onNative:captureNative
   });
   const canCropVideo = typeof HTMLCanvasElement.prototype.captureStream === 'function';
@@ -793,6 +850,7 @@
     else if (cameraMode === 'photo') takePhoto();
     else startRecording();
   }
+  camera.addEventListener('cancel',e=>{e.preventDefault();releaseCamera();motionUI.dismiss(camera);});
   camera.onclose = releaseCamera;
   window.addEventListener('pagehide',releaseCamera);
   updateDay();
