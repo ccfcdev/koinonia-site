@@ -533,7 +533,11 @@
   const camera = $('#ld-capture'), cameraPreview = $('#ld-camera-preview');
   const cameraMessage = $('#ld-camera-message'), cameraClock = $('#ld-camera-clock');
   const shutter = $('#ld-shutter'), nativeCamera = $('#ld-native-camera');
+  const flip = $('#ld-camera-flip'), facingLabel = $('#ld-camera-facing');
   const modeButtons = [...camera.querySelectorAll('[data-capture-mode]')];
+  const zoomValue = $('#ld-zoom-value');
+  const canCropVideo = typeof HTMLCanvasElement.prototype.captureStream === 'function';
+  let facing = 'environment', zoom = 1, zoomedStream, zoomFrame;
   let cameraMode = 'photo', cameraStream, micStream, recorder, recordingTimer;
   let cameraGeneration = 0, cameraBusy = false, cameraFallback = false;
   function releaseCamera() {
@@ -542,6 +546,7 @@
     if (recorder && recorder.state !== 'inactive') recorder.stop();
     recorder = undefined;
     for (const stream of [cameraStream,micStream]) stream?.getTracks().forEach(track => track.stop());
+    stopVideoCrop();
     cameraStream = micStream = undefined;
     cameraPreview.srcObject = null;
     cameraBusy = false;
@@ -551,50 +556,84 @@
     camera.dataset.mode = mode;
     for (const button of modeButtons) button.setAttribute('aria-pressed',String(button.dataset.captureMode === mode));
     shutter.setAttribute('aria-label',mode === 'photo' ? 'Take photo' : 'Start recording');
+    if (mode === 'video' && !canCropVideo) setZoom(1);
+    showZoomValue();
   }
   function showCameraFallback(message) {
     cameraFallback = true;
     cameraMessage.textContent = message;
     shutter.disabled = false;
-    nativeCamera.hidden = true;
+    nativeCamera.hidden = zoomValue.hidden = true;
   }
-  $('#ld-camera').onclick = async () => {
+  function setFacing(value) {
+    facing = value;
+    camera.dataset.facing = value;
+    const selfie = value === 'user';
+    facingLabel.textContent = selfie ? 'Rear' : 'Selfie';
+    flip.setAttribute('aria-label',selfie ? 'Switch to rear camera' : 'Switch to selfie camera');
+  }
+  async function openCamera(previousFacing) {
     releaseCamera();
-    setCameraMode('photo');
     cameraFallback = false;
-    cameraClock.hidden = nativeCamera.hidden = true;
-    shutter.disabled = true;
-    camera.dataset.recording = 'false';
-    modeButtons.forEach(button => button.disabled = false);
+    nativeCamera.hidden = zoomValue.hidden = true;
+    shutter.disabled = flip.disabled = true;
     cameraMessage.textContent = 'Opening camera…';
-    camera.showModal();
     const generation = cameraGeneration;
     try {
+      const facingMode = previousFacing ? {exact:facing} : {ideal:facing};
       const stream = await navigator.mediaDevices.getUserMedia({
-        video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false
+        video:{facingMode,width:{ideal:1280},height:{ideal:720}},audio:false
       });
       if (!camera.open || generation !== cameraGeneration) {
         stream.getTracks().forEach(track => track.stop());
         return;
       }
       cameraStream = stream;
+      const actualFacing = stream.getVideoTracks()[0]?.getSettings().facingMode;
+      if (actualFacing === 'user' || actualFacing === 'environment') setFacing(actualFacing);
       cameraPreview.srcObject = stream;
       await cameraPreview.play();
       if (!camera.open || generation !== cameraGeneration) return;
+      camera.style.setProperty('--camera-ratio',cameraPreview.videoWidth / cameraPreview.videoHeight);
       cameraMessage.textContent = '';
-      shutter.disabled = false;
+      shutter.disabled = flip.disabled = false;
       nativeCamera.hidden = false;
+      showZoomValue();
     } catch {
-      if (camera.open && generation === cameraGeneration) {
+      if (!camera.open || generation !== cameraGeneration) return;
+      if (previousFacing) {
+        const unavailable = facing === 'user' ? 'Selfie camera unavailable on this device.' : 'Rear camera unavailable on this device.';
+        setFacing(previousFacing);
+        await openCamera();
+        if (camera.open && !cameraFallback && cameraStream && facing === previousFacing) cameraMessage.textContent = unavailable;
+      } else {
         releaseCamera();
+        flip.disabled = false;
         showCameraFallback('Use your device camera to capture a photo or video.');
       }
     }
+  }
+  $('#ld-camera').onclick = () => {
+    setFacing('environment');
+    setZoom(1);
+    setCameraMode('photo');
+    cameraClock.hidden = true;
+    camera.dataset.recording = 'false';
+    modeButtons.forEach(button => button.disabled = false);
+    camera.showModal();
+    openCamera();
+  };
+  flip.onclick = () => {
+    if (cameraBusy || recorder) return;
+    const previous = facing;
+    setFacing(facing === 'user' ? 'environment' : 'user');
+    if (!cameraFallback) openCamera(previous);
   };
   function captureNative() {
     releaseCamera();
     showCameraFallback('Use your device camera to capture a photo or video.');
     const input = cameraMode === 'photo' ? still : clip;
+    input.setAttribute('capture',facing);
     input.value = '';
     input.click();
   }
@@ -614,12 +653,69 @@
     if (selectMedia(new File([blob],name,{type:blob.type})) && camera.open) camera.close();
     else cameraMessage.textContent = note.textContent;
   }
+  function setZoom(value) {
+    zoom = Math.max(1,Math.min(3,Math.round(value * 10) / 10));
+    zoomValue.textContent = zoom + '×';
+    showZoomValue();
+    camera.style.setProperty('--camera-zoom',zoom);
+  }
+  function canZoom() {
+    return !!cameraStream && (cameraMode === 'photo' || canCropVideo) && !cameraFallback;
+  }
+  function showZoomValue() {
+    zoomValue.hidden = zoom === 1 || !canZoom();
+  }
+
+  const pinchDistance = touches => Math.hypot(
+    touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY
+  );
+  let pinch;
+  camera.addEventListener('touchstart',event => {
+    if (event.touches.length !== 2) return;
+    event.preventDefault();
+    if (canZoom()) pinch = {distance:pinchDistance(event.touches),zoom};
+  },{passive:false});
+  camera.addEventListener('touchmove',event => {
+    if (event.touches.length !== 2) return;
+    event.preventDefault();
+    if (pinch?.distance && canZoom()) setZoom(pinch.zoom * pinchDistance(event.touches) / pinch.distance);
+  },{passive:false});
+  for (const type of ['touchend','touchcancel']) camera.addEventListener(type,() => { pinch = undefined; });
+
+  function captureCanvas() {
+    const canvas = document.createElement('canvas');
+    const {videoWidth:width,videoHeight:height} = cameraPreview;
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+  function drawCamera(canvas,context) {
+    const {width,height} = canvas;
+    const croppedWidth = width / zoom, croppedHeight = height / zoom;
+    context.drawImage(cameraPreview,(width-croppedWidth)/2,(height-croppedHeight)/2,croppedWidth,croppedHeight,0,0,width,height);
+  }
+  function stopVideoCrop() {
+    cancelAnimationFrame(zoomFrame);
+    zoomedStream?.getTracks().forEach(track => track.stop());
+    zoomedStream = undefined;
+  }
+  function recordingVideoTrack() {
+    const rawTrack = cameraStream.getVideoTracks()[0];
+    if (!canCropVideo) return rawTrack;
+    const canvas = captureCanvas();
+    const context = canvas.getContext('2d');
+    const draw = () => {
+      drawCamera(canvas,context);
+      zoomFrame = requestAnimationFrame(draw);
+    };
+    draw();
+    zoomedStream = canvas.captureStream(30);
+    return zoomedStream.getVideoTracks()[0];
+  }
   function takePhoto() {
     if (!cameraPreview.videoWidth) return;
-    const canvas = document.createElement('canvas');
-    canvas.width = cameraPreview.videoWidth;
-    canvas.height = cameraPreview.videoHeight;
-    canvas.getContext('2d').drawImage(cameraPreview,0,0);
+    const canvas = captureCanvas();
+    drawCamera(canvas,canvas.getContext('2d'));
     const generation = cameraGeneration;
     cameraBusy = shutter.disabled = true;
     canvas.toBlob(blob => {
@@ -638,6 +734,7 @@
     const generation = cameraGeneration;
     cameraBusy = shutter.disabled = true;
     cameraMessage.textContent = 'Preparing video…';
+    flip.disabled = true;
     modeButtons.forEach(button => button.disabled = true);
     nativeCamera.hidden = true;
     try {
@@ -651,7 +748,7 @@
         micStream = audio;
       } catch {}
       if (!camera.open || generation !== cameraGeneration) return;
-      const stream = new MediaStream([...cameraStream.getVideoTracks(),...(micStream?.getAudioTracks() || [])]);
+      const stream = new MediaStream([recordingVideoTrack(),...(micStream?.getAudioTracks() || [])]);
       const recording = new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:2000000,audioBitsPerSecond:96000});
       recorder = recording;
       const chunks = [];
@@ -665,9 +762,10 @@
       recording.onstop = () => {
         if (!camera.open || generation !== cameraGeneration) return;
         clearInterval(recordingTimer);
+        stopVideoCrop();
         micStream?.getTracks().forEach(track => track.stop());
         micStream = recorder = undefined;
-        cameraBusy = shutter.disabled = false;
+        cameraBusy = shutter.disabled = flip.disabled = false;
         camera.dataset.recording = 'false';
         cameraClock.hidden = true;
         modeButtons.forEach(button => button.disabled = false);
@@ -700,9 +798,10 @@
       },250);
     } catch {
       if (camera.open && generation === cameraGeneration) {
+        stopVideoCrop();
         micStream?.getTracks().forEach(track => track.stop());
         micStream = recorder = undefined;
-        cameraBusy = shutter.disabled = false;
+        cameraBusy = shutter.disabled = flip.disabled = false;
         modeButtons.forEach(button => button.disabled = false);
         nativeCamera.hidden = false;
         cameraMessage.textContent = 'Recording unavailable. Use your device camera.';
