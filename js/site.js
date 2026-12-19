@@ -2,6 +2,24 @@
 (() => {
 'use strict';
 if (/^\/k26(?:\.html)?\/?$/.test(location.pathname) && location.hash === '#register') { location.replace('/register' + location.search); return; }
+const liveWindows = JSON.parse(document.currentScript.dataset.koiWindows);
+const liveLinks = document.querySelectorAll('a[data-live-link]');
+const menuDetails = document.querySelector('[data-live-menu-details]');
+let liveLinkTimer;
+function updateLiveLinks() {
+  clearTimeout(liveLinkTimer);
+  const now = Date.now();
+  const day = liveWindows.findIndex(([opens, closes]) => opens <= now && now < closes) + 1;
+  for (const link of liveLinks) {
+    link.hidden = !day;
+    if (day) link.href = '/live?day=' + day;
+  }
+  if (menuDetails) menuDetails.hidden = !!day;
+  const next = liveWindows.flat().find(time => time > now);
+  if (next) liveLinkTimer = setTimeout(updateLiveLinks,Math.min(next-now,2147483647));
+}
+updateLiveLinks();
+document.addEventListener('visibilitychange',updateLiveLinks);
 const Q = new URLSearchParams(location.search), IS_CAP = Q.has('cap');
 if (IS_CAP){ const st = document.createElement('style'); st.textContent = `.grain{display:none!important}*{transition:none!important;animation:none!important}[data-rv],[data-rv-stagger]>*{opacity:1!important;transform:none!important}.ml>span{transform:none!important}.hero__media video{display:none}`; document.documentElement.appendChild(st); }
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
