@@ -292,7 +292,13 @@ html:has(.ld dialog[open]){overflow:hidden}
  max-width:100vw; max-height:100dvh; background:#071329; color:white;
  overflow:hidden; border-radius:20px;
 }
-#ld-camera-preview { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#071329; }
+#ld-capture { container-type:size; touch-action:none; }
+.ld-camera-view { position:absolute; inset:0; display:grid; place-items:center; }
+.ld-camera-frame { width:min(100%,calc(100cqh * var(--camera-ratio,1))); aspect-ratio:var(--camera-ratio,1); overflow:hidden; }
+#ld-camera-preview {
+ display:block; width:100%; height:100%; object-fit:fill;
+ transform:scaleX(var(--camera-mirror,1)) scale(var(--camera-zoom,1));
+}
 .ld-capture-head { position:absolute; inset:12px 14px auto; display:flex; align-items:center; justify-content:space-between; }
 .ld-capture-head .ld-close { background:#071329ad; border:1px solid #ffffff40; border-radius:50%; }
 #ld-camera-clock { background:#a52e25; padding:7px 12px; border-radius:30px; font-size:14px; font-variant-numeric:tabular-nums; }
@@ -361,4 +367,17 @@ html:has(.ld dialog[open]){overflow:hidden}
 @media(max-width:365px) {
  .ld-edition { font-size:9px; letter-spacing:0; }
  .ld-intro { column-gap:12px; }
+}
+
+#ld-camera-flip {
+ display:flex; align-items:center; gap:7px; min-height:44px; padding:0 12px;
+ background:#071329ad; border:1px solid #ffffff40; border-radius:22px;
+ color:#fff; font-size:14px; font-weight:650;
+}
+#ld-camera-flip span:first-child { font-size:21px; line-height:1; }
+#ld-camera-flip:disabled { opacity:.55; }
+#ld-capture[data-facing=user] { --camera-mirror:-1; }
+#ld-zoom-value {
+ padding:4px 10px; background:#071329bd; color:#fff; border-radius:20px;
+ font-size:13px; font-variant-numeric:tabular-nums;
 }

@@ -530,15 +530,16 @@ const live = { stories:true, file:'live.html', title:'Koi 26 Live', desc:KSEO['l
       <div id="ld-preview"></div>
       <button hidden type="button" id="ld-clear">Remove media</button>
     </fieldset>
-    <label class="ld-choice">When was this?<select id="ld-choice" required></select></label>
+    <div class="ld-choice"><label for="ld-choice">When was this?</label><select id="ld-choice" required></select></div>
     <textarea aria-label="Story text" rows="3" maxlength="300" placeholder="Add a caption or share a thought…"></textarea>
     <p id="ld-note" role="status"></p><button type="submit" class="btn ld-add">Share story <span aria-hidden="true">↗</span></button></form>
   </dialog>
   <dialog id="ld-capture" aria-label="Story camera">
-    <video id="ld-camera-preview" autoplay muted playsinline aria-hidden="true"></video>
-    <header class="ld-capture-head"><button type="button" class="ld-close" aria-label="Back to story">×</button><span id="ld-camera-clock" hidden>0:00</span></header>
+    <div class="ld-camera-view"><div class="ld-camera-frame"><video id="ld-camera-preview" autoplay muted playsinline aria-hidden="true"></video></div></div>
+    <header class="ld-capture-head"><button type="button" class="ld-close" aria-label="Back to story">×</button><span id="ld-camera-clock" hidden>0:00</span><button type="button" id="ld-camera-flip" aria-label="Switch to selfie camera"><span aria-hidden="true">⇄</span> <span id="ld-camera-facing">Selfie</span></button></header>
     <div id="ld-camera-message" role="status">Opening camera…</div>
     <div class="ld-capture-controls">
+      <output id="ld-zoom-value" hidden aria-label="Camera zoom">1×</output>
       <div class="ld-camera-modes" role="group" aria-label="Capture mode">
         <button type="button" data-capture-mode="photo" aria-pressed="true">Photo</button>
         <button type="button" data-capture-mode="video" aria-pressed="false">Video</button>

@@ -18,7 +18,7 @@
 <link rel="preload" href="/assets/fonts/BricolageGrotesque-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/fonts.css?v=4e809ffc"><link rel="stylesheet" href="/css/site.css?v=697eda00"><link rel="stylesheet" href="/css/core.css?v=56a92e03"><link rel="stylesheet" href="/css/minimal.css?v=dd0157e6">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"EventSeries","name":"Koinonia Experience","url":"https://koinonia.ccfczambia.org/","description":"The annual December family conference of Christ Connect Family Church in Lusaka, Zambia.","organizer":{"@type":"Organization","name":"Christ Connect Family Church Zambia","url":"https://ccfczambia.org/"},"location":{"@type":"Place","name":"Lusaka, Zambia","address":{"@type":"PostalAddress","addressLocality":"Lusaka","addressCountry":"ZM"}}}</script>
-<link rel="stylesheet" href="/css/live.css?v=e55c5647"><script defer src="/js/live.js?v=2befb4aa"></script>
+<link rel="stylesheet" href="/css/live.css?v=9ba83370"><script defer src="/js/live.js?v=b11ca5a2"></script>
 </head>
 <body>
 <a class="sr" href="#main">Skip to content</a>
@@ -120,15 +120,16 @@
       <div id="ld-preview"></div>
       <button hidden type="button" id="ld-clear">Remove media</button>
     </fieldset>
-    <label class="ld-choice">When was this?<select id="ld-choice" required></select></label>
+    <div class="ld-choice"><label for="ld-choice">When was this?</label><select id="ld-choice" required></select></div>
     <textarea aria-label="Story text" rows="3" maxlength="300" placeholder="Add a caption or share a thought…"></textarea>
     <p id="ld-note" role="status"></p><button type="submit" class="btn ld-add">Share story <span aria-hidden="true">↗</span></button></form>
   </dialog>
   <dialog id="ld-capture" aria-label="Story camera">
-    <video id="ld-camera-preview" autoplay muted playsinline aria-hidden="true"></video>
-    <header class="ld-capture-head"><button type="button" class="ld-close" aria-label="Back to story">×</button><span id="ld-camera-clock" hidden>0:00</span></header>
+    <div class="ld-camera-view"><div class="ld-camera-frame"><video id="ld-camera-preview" autoplay muted playsinline aria-hidden="true"></video></div></div>
+    <header class="ld-capture-head"><button type="button" class="ld-close" aria-label="Back to story">×</button><span id="ld-camera-clock" hidden>0:00</span><button type="button" id="ld-camera-flip" aria-label="Switch to selfie camera"><span aria-hidden="true">⇄</span> <span id="ld-camera-facing">Selfie</span></button></header>
     <div id="ld-camera-message" role="status">Opening camera…</div>
     <div class="ld-capture-controls">
+      <output id="ld-zoom-value" hidden aria-label="Camera zoom">1×</output>
       <div class="ld-camera-modes" role="group" aria-label="Capture mode">
         <button type="button" data-capture-mode="photo" aria-pressed="true">Photo</button>
         <button type="button" data-capture-mode="video" aria-pressed="false">Video</button>
@@ -148,5 +149,5 @@
 <script data-koi-windows="[[1797568200000,1797625800000],[1797651000000,1797712200000],[1797740400000,1797775200000]]" src="/js/site.js?v=b0a8cadb" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" defer></script>
 <script>window.CCFC_SITE={key:'koinonia'};window.CCFC_CONFIG=Object.assign(window.CCFC_CONFIG||{supabaseUrl:'https://dcqydtkjzgilyjnjyisb.supabase.co',supabaseKey:'sb_publishable_gPig-ePcoJIUnQ4fij6viw_ukAhlifp'},{chatEndpoint:'https://dcqydtkjzgilyjnjyisb.supabase.co/functions/v1/ministry-chat'})</script>
-<script src="/js/core.js?v=c79e3436" defer></script>
+<script src="/js/core.js?v=77b96a20" defer></script>
 </body></html>

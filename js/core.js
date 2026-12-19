@@ -326,8 +326,11 @@ const UI = (() => {
       html += `<div class="csel__opt${sel ? ' is-sel' : ''}${!o.value && /^(choose|select|pick)\b/i.test(o.text) ? ' is-ph' : ''}" role="option" id="${id}-${i}" data-i="${i}" aria-selected="${sel}"${dis ? ' aria-disabled="true"' : ''}><span class="csel__tick">${TICK}</span><span class="csel__txt">${esc(o.text)}</span></div>`; });
     pop.innerHTML = (sheet ? `<div class="csel__head"><i class="csel__grab" aria-hidden="true"></i><b>${esc(n || 'Choose')}</b></div>` : '') + `<div class="csel__list">${html}</div>`;
     const scrim = sheet ? Object.assign(document.createElement('div'), { className: 'csel__scrim' }) : null;
-    if (scrim) document.body.append(scrim);
-    document.body.append(pop);
+    // Modal dialogs are in the browser's top layer, above any popup mounted on body.
+    const dialog = s.closest('dialog[open]');
+    const host = dialog || document.body;
+    if (scrim) host.append(scrim);
+    host.append(pop);
     const all = () => $$('.csel__opt', pop), usable = () => all().filter(x => !x.hasAttribute('aria-disabled'));
     let active = null;
     const activate = (el, scroll = true) => { if (!el) return; active && active.classList.remove('is-act'); active = el; el.classList.add('is-act'); pop.setAttribute('aria-activedescendant', el.id); if (scroll) el.scrollIntoView({ block: 'nearest' }); };
@@ -340,8 +343,16 @@ const UI = (() => {
     const choose = el => { if (!el || el.hasAttribute('aria-disabled')) return; const i = +el.dataset.i;
       if (i !== INDEX.get.call(s)){ INDEX.set.call(s, i); s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); }
       ctl.close(true); };
-    const ctl = show(b, pop, { onClose(){ removeEventListener('scroll', onScroll, { capture: true }); scrim && scrim.classList.remove('is-open'); },
+    const closeWithDialog = () => ctl.close(false);
+    const ctl = show(b, pop, { onClose(){
+        removeEventListener('scroll', onScroll, { capture: true });
+        dialog?.removeEventListener('close', closeWithDialog);
+        b.removeAttribute('aria-controls');
+        scrim && scrim.classList.remove('is-open');
+      },
       onClosed(){ pop.remove(); scrim && scrim.remove(); } });
+    b.setAttribute('aria-controls', id);
+    dialog?.addEventListener('close', closeWithDialog, {once:true});
     if (scrim){ scrim.getBoundingClientRect(); scrim.classList.add('is-open'); scrim.addEventListener('click', () => ctl.close(true)); }
     activate(all().find(x => x.classList.contains('is-sel')) || usable()[0]);
     pop.focus({ preventScroll: true });

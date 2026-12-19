@@ -25,6 +25,7 @@ async function run(){
     grant select,insert,delete on storage.objects to anon,authenticated;
   `);
   await db.exec(sql);
+  await db.exec(fs.readFileSync(__dirname+'/../migrations/20261219101606_koi26_story_download_compatibility.sql','utf8'));
   const day = async n => db.exec(`reset role; create or replace function public.k26_day() returns int language sql as $$ select ${n} $$; set role anon;`);
   const count = async table => (await db.query('select 1 from '+table)).rows.length;
   const denied = promise => assert.rejects(promise,{code:'42501'});
@@ -62,18 +63,21 @@ async function run(){
   await db.exec('delete from storage.objects');
   assert.equal(await count('k26_stories'),2);
   assert.equal(await count('storage.objects'),2);
-  for (const n of [0,1,3,4,10,11,100]) {
-    await day(n);
-    const visible = n >= 2 && n <= 10 ? 2 : 0;
-    assert.equal(await count('k26_stories'),visible);
-    assert.equal(await count('storage.objects'),visible);
+  for (const operation of ['storage.object.get_authenticated','object.get_authenticated_info']) {
+    await db.query("select set_config('test.operation',$1,false)",[operation]);
+    for (const n of [0,1,3,4,10,11,100]) {
+      await day(n);
+      const visible = n >= 2 && n <= 10 ? 2 : 0;
+      assert.equal(await count('k26_stories'),visible);
+      assert.equal(await count('storage.objects'),visible);
+    }
+    await db.exec(`set role authenticated; set test.uid='${a}'; set test.role='guest'`);
+    assert.equal(await count('k26_stories'),0);
+    assert.equal(await count('storage.objects'),0);
+    await db.exec("set test.role='member'");
+    assert.equal(await count('k26_stories'),2);
+    assert.equal(await count('storage.objects'),2);
   }
-  await db.exec(`set role authenticated; set test.uid='${a}'; set test.role='guest'`);
-  assert.equal(await count('k26_stories'),0);
-  assert.equal(await count('storage.objects'),0);
-  await db.exec("set test.role='member'");
-  assert.equal(await count('k26_stories'),2);
-  assert.equal(await count('storage.objects'),2);
   await db.exec(`set test.uid='${crypto.randomUUID()}'`);
   assert.equal(await count('storage.objects'),0);
   await day(2);
