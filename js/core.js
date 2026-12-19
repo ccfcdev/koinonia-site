@@ -1938,12 +1938,78 @@ async function boot(){
       const uid = s?.user?.id || null; if (uid === lastUid) return;
       lastUid = uid; session = s; await loadProfile(); accountUI(modal);
       const key = uid || 'signed-out'; if (mem(RL) === key) return goneNote(); mem(RL, key);
-      if ($('#feed,#dashboard,#library,#account,#leadership')){ if (location.hash) history.replaceState(null, '', location.pathname + location.search); location.reload(); } else goneNote();
+      if ($('#feed,#dashboard,#library,#account,#leadership,.ld')){ if (location.hash) history.replaceState(null, '', location.pathname + location.search); location.reload(); } else goneNote();
     });
     if (new URLSearchParams(location.search).get('reset')){ const p = prompt('Choose a new password (at least 8 characters)'); if (p && p.length >= 8){ const { error } = await sb.auth.updateUser({ password:p }); toast(error ? friendly(error) : 'Password updated.', !error); } } }
   const safe = (what, run) => { try { const r = run(); if (r && r.catch) r.catch(e => console.error('CCFC ' + what, e)); }
     catch (e) { console.error('CCFC ' + what, e); } };
   safe('account bar', () => accountUI(modal));
+  if ($('.ld')) safe('day stories', () => {
+    const bucket = sb?.storage.from('k26-stories');
+    const keys = new Map();
+    const keyFor = id => {
+      try { return keys.get(id) || localStorage.getItem('k26-story-' + id); }
+      catch { return keys.get(id); }
+    };
+    async function change(id, key, withdraw){
+      const {data,error} = await sb.rpc('k26_story_action',{story_id:id,story_key:key,withdraw});
+      if (error || !data) throw error || Error('Story unavailable');
+    }
+    window.koiLive?.({
+      member:!!session && !!role() && isMember() && !profile.mazar_only,
+      signedIn:!!session,
+      async download(path){
+        const {data,error} = await bucket.download(path);
+        if (error) throw error;
+        return data;
+      },
+      async read(day){
+        const data = [];
+        for (let offset=0; ; offset+=250) {
+          const page = await sb.from('k26_stories')
+            .select('id,body,media_path,created_at,session_start')
+            .eq('day',day).eq('published',true).order('created_at').order('id').range(offset,offset+249);
+          if (page.error) throw page.error;
+          data.push(...page.data);
+          if (page.data.length < 250) break;
+        }
+        return data.map(s => ({
+          ...s, name:keyFor(s.id) ? 'Your story' : 'Koi 26 guest',
+          removable:!!keyFor(s.id) || can.moderate(role()),
+          media:s.media_path ? {type:/[.](jpg|png|webp)$/.test(s.media_path) ? 'image' : 'video',
+            path:s.media_path} : null
+        }));
+      },
+      async post(day,body,file,sessionStart){
+        const id = crypto.randomUUID(), key = crypto.randomUUID();
+        let path = null, blob;
+        if (file) {
+          blob = file.type.startsWith('image/') ? await shrink(file) : file;
+          const ext = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'}[blob.type];
+          if (!ext) throw Error('Unsupported format');
+          path = day + '/' + id + '.' + ext;
+        }
+        const {error} = await sb.from('k26_stories').insert({id,day,body,session_start:sessionStart,media_path:path,removal_key:key});
+        if (error) throw error;
+        keys.set(id,key);
+        try { localStorage.setItem('k26-story-' + id,key); } catch {}
+        if (blob) {
+          const result = await bucket.upload(path,blob,{contentType:blob.type,upsert:false,cacheControl:'0'});
+          if (result.error) throw result.error;
+        }
+        await change(id,key,false);
+      },
+      async remove(story){
+        await change(story.id,keyFor(story.id) || null,true);
+        keys.delete(story.id);
+        try { localStorage.removeItem('k26-story-' + story.id); } catch {}
+        if (story.media_path && can.moderate(role())) {
+          const result = await bucket.remove([story.media_path]);
+          if (result.error) toast('Story hidden. File cleanup failed.',false);
+        }
+      }
+    });
+  });
   safe('settings', applySettings); safe('feed', () => feedPage(modal));
   safe('library', () => libraryPage(modal)); safe('dashboard', () => dashboardPage(modal)); safe('team', teamPage);
   safe('account', () => accountPage(modal));

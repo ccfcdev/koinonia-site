@@ -120,6 +120,8 @@ const KSEO = {
   'k26.html': ["Koi 26' | Christian Family Conference, Lusaka, 18 to 20 Dec", "Koi 26', The RESET: 18 to 20 December 2026 in Lusaka. The countdown, venue, delegate fees, theme scriptures and registration for Koinonia Experience 2026."],
   'k25-photos.html': ["Koi 25' Photos | View and Download | Koinonia", "View and download free photos from Koi 25', Going Deep and Multiplying, the Koinonia Experience family conference in Lusaka, December 2025."],
   'k24-photos.html': ["Koi 24' Photos | View and Download | Koinonia", "View and download free photos from Koi 24', the first Koinonia Experience family conference, held at Ibex Hill in Lusaka in December 2024."],
+  'k26-archive.html': ["Koi 26 Archive | Koinonia Experience", "The members’ gallery of photos, videos and stories from The RESET in Lusaka."],
+  'live.html': ["Koi 26 Live | Koinonia Experience", "Follow all three days of The RESET in Lusaka. Watch the day's stories and share a moment with the Koinonia Experience family."],
   'updates.html': ["Koinonia Updates | News, Videos and Photos", "Announcements, speaker news, videos and photos from every Koinonia Experience conference, posted by the Christ Connect Family Church media team."],
   'dashboard.html': ["Koinonia Dashboard | CCFC", "Koinonia Experience team dashboard."],
   '404.html': ["Page not found | Koinonia Experience", "This page could not be found on the Koinonia Experience website."],
@@ -137,23 +139,24 @@ function layout(p){
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(()=>{let t;try{t=localStorage.getItem('koinonia:theme')}catch(_){}document.documentElement.dataset.theme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';})();</script>
-${SEO.headTags({ origin: ORIGIN, file: p.file, title: KSEO[p.file][0], desc: KSEO[p.file][1], noindex: p.noindex, ogImage: ['index.html','k26.html','register.html'].includes(p.file) ? 'assets/img/k26-official-cream-v2-1280.webp' : 'assets/og/' + (CARD[p.file] || 'default') + '.jpg', ogAlt: (t => t === 'Koinonia Experience' ? t + ' family conference' : t + ', Koinonia Experience family conference')(KSEO[p.file][0].split(' | ')[0]), iconV: ICONV, siteName: 'Koinonia Experience', themeColor: '#0A203D', preloadImage: p.file === 'k26.html' ? '/assets/img/k26-official-cream-v2-1280.webp' : p.file === 'index.html' ? '/assets/img/hero-wc-poster.webp' : null })}
+${SEO.headTags({ origin: ORIGIN, file: p.file, title: KSEO[p.file][0], desc: KSEO[p.file][1], noindex: p.noindex, ogImage: ['index.html','k26.html','register.html','live.html'].includes(p.file) ? 'assets/img/k26-official-cream-v2-1280.webp' : 'assets/og/' + (CARD[p.file] || 'default') + '.jpg', ogAlt: (t => t === 'Koinonia Experience' ? t + ' family conference' : t + ', Koinonia Experience family conference')(KSEO[p.file][0].split(' | ')[0]), iconV: ICONV, siteName: 'Koinonia Experience', themeColor: '#0A203D', preloadImage: p.file === 'k26.html' ? '/assets/img/k26-official-cream-v2-1280.webp' : p.file === 'index.html' ? '/assets/img/hero-wc-poster.webp' : null })}
 <link rel="preload" href="assets/fonts/BricolageGrotesque-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=${V.fonts}"><link rel="stylesheet" href="css/site.css?v=${V.css}"><link rel="stylesheet" href="css/core.css?v=${V.core}"><link rel="stylesheet" href="css/minimal.css?v=${V.minimal}">
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'EventSeries',name:'Koinonia Experience',url:ORIGIN + '/',description:'The annual December family conference of Christ Connect Family Church in Lusaka, Zambia.',organizer:{'@type':'Organization',name:'Christ Connect Family Church Zambia',url:'https://ccfczambia.org/'},location:{'@type':'Place',name:'Lusaka, Zambia',address:{'@type':'PostalAddress',addressLocality:'Lusaka',addressCountry:'ZM'}}})}</script>${p.file === 'index.html' ? `<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'WebSite',name:'Koinonia Experience',alternateName:['Koinonia','Koinonia Experience Lusaka'],url:ORIGIN + '/',publisher:{'@type':'Organization',name:'Christ Connect Family Church Zambia',url:'https://ccfczambia.org/'}})}</script>` : ''}${[].concat(p.jsonld || []).map(j => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join('')}
+${p.stories ? `<link rel="stylesheet" href="css/live.css?v=${hash('css/live.css')}"><script defer src="js/live.js?v=${hash('js/live.js')}"></script>` : ''}
 </head>
 <body${p.file === 'k26.html' ? ' class="k26-page"' : ''}>
 <a class="sr" href="#main">Skip to content</a>
 <header class="nav"><div class="wrap">
   <a class="nav__brand" href="index.html" aria-label="Koinonia Experience, home">${klogo()}</a>
   <ul class="nav__links">${links}</ul>
-  <div class="row"><span class="nav__account"></span><button class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="theme-toggle__moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.8 13a9 9 0 0 1-9.8-9.8A9 9 0 1 0 20.8 13Z"/></svg><svg class="theme-toggle__sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><a class="btn nav__cta" href="register.html"><span class="nav__cta-long">I am coming to Koi 26'</span><span class="nav__cta-short">Register</span></a><button class="nav__burger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><span>Menu</span></button></div>
+  <div class="row"><span class="nav__account"></span><button class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="theme-toggle__moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.8 13a9 9 0 0 1-9.8-9.8A9 9 0 1 0 20.8 13Z"/></svg><svg class="theme-toggle__sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><a class="btn nav__cta" href="live.html" data-live-link hidden${p.file === 'live.html' ? ' aria-current="page"' : ''}>Live</a><button class="nav__burger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><span>Menu</span></button></div>
 </div></header>
 <div class="menu__veil"></div>
 <nav class="menu" aria-label="Site menu" id="menu">
   <div class="menu__top"><a class="nav__brand" href="index.html">${klogo()}</a><button class="menu__close" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="menu__scroll">
-    <div class="menu__quick"><a class="mq mq--a" href="register.html"><b>I am coming to Koi 26'</b><small>Register in two minutes</small></a><a class="mq mq--b" href="k25.html#videos"><b>Watch Koi 25'</b><small>Both worship sets</small></a></div>
+    <div class="menu__quick"><a class="mq mq--a" href="live.html" data-live-link hidden><b>Live</b><small>Koi 26 stories</small></a><a class="mq mq--a" href="k26.html#details" data-live-menu-details><b>Conference details</b><small>Koinonia 26</small></a><a class="mq mq--b" href="k25.html#videos"><b>Watch Koi 25'</b><small>Both worship sets</small></a></div>
     <h4 class="menu__h">Pages</h4><ul class="menu__list">${MENU.map(([f,l,t],i) => `<li style="--i:${i}"><a href="${f}"${f===p.file?' aria-current="page"':''}><b>${l}</b><small>${t}</small></a></li>`).join('')}</ul>
     <h4 class="menu__h">Our sites</h4><div class="menu__cards"><a class="mcard mcard--church" href="${MAIN}"><b>CCFC Zambia</b><small>Back to the church website</small></a><a class="mcard mcard--wc" href="https://worship.ccfczambia.org"><b>WORSHIP<i>Connect</i></b><small>The worship team, all videos</small></a></div>
   </div>
@@ -163,11 +166,11 @@ ${SEO.headTags({ origin: ORIGIN, file: p.file, title: KSEO[p.file][0], desc: KSE
 <footer class="foot"><div class="wrap"><div class="foot__top">
   <div class="foot__brand"><a href="index.html" aria-label="Koinonia Experience, home">${klogo('klogo--foot')}</a><p class="foot__tag">Deep in Christ. One in Fellowship. Sent to Multiply.</p><p>Koinonia Experience is the annual family conference of Christ Connect Family Church, every December in Lusaka.</p></div>
   <nav class="foot__cols" aria-label="Footer"><div><h2 class="foot__h">Editions</h2><a href="k26.html">Koi 26'</a><a href="k25.html">Koi 25'</a><a href="k24.html">Koi 24'</a></div>
-    <div><h2 class="foot__h">Take part</h2><a href="register.html">Register</a><a href="updates.html">Updates</a><a href="k25-photos.html">Photos</a></div>
+    <div><h2 class="foot__h">Take part</h2><a href="k26.html#details">Conference details</a><a href="updates.html">Updates</a><a href="k25-photos.html">Photos</a></div>
     <div><h2 class="foot__h">Contact</h2><a href="https://wa.me/${WA}" target="_blank" rel="noopener">WhatsApp the office</a><a href="mailto:info@ccfczambia.org">info@ccfczambia.org</a><a href="${MAIN}">CCFC Zambia</a><a href="https://worship.ccfczambia.org">Worship Connect</a><a href="https://www.youtube.com/@christconnectfamilychurchz7833" target="_blank" rel="noopener">YouTube</a></div></nav>
 </div><nav class="legal" aria-label="Legal"><a href="${MAIN}/privacy">Privacy</a><a href="${MAIN}/terms">Terms</a><a href="${MAIN}/faq">FAQ</a><button type="button" data-consent-open>Cookie settings</button><a href="${MAIN}/sitemap">Site map</a><span>&copy; <span class="year"></span> CCFC</span></nav></div></footer>
 <script>window.CCFC_CONFIG={supabaseUrl:'https://dcqydtkjzgilyjnjyisb.supabase.co',supabaseKey:'sb_publishable_gPig-ePcoJIUnQ4fij6viw_ukAhlifp'}</script>
-<script src="js/site.js?v=${V.js}" defer></script>
+<script data-koi-windows="${JSON.stringify(LIVE_LINK_WINDOWS)}" src="js/site.js?v=${V.js}" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" defer></script>
 <script>window.CCFC_SITE={key:'koinonia'};window.CCFC_CONFIG=Object.assign(window.CCFC_CONFIG||{supabaseUrl:'https://dcqydtkjzgilyjnjyisb.supabase.co',supabaseKey:'sb_publishable_gPig-ePcoJIUnQ4fij6viw_ukAhlifp'},{chatEndpoint:'https://dcqydtkjzgilyjnjyisb.supabase.co/functions/v1/ministry-chat'})</script>
 <script src="js/core.js?v=${V.corejs}" defer></script>
@@ -179,7 +182,7 @@ const videos = list => list.length ? `<div class="vgrid">${list.map(v => `<a hre
 const GALT = { 'k25-hero':'Worship Connect singers in bright blazers leading praise at Koinonia 25', 'crowd-koinonia':'Delegates seated together during a Koinonia session', 'worship-1':'Worship Connect singers in white shirts leading praise on stage', 'worship-2':'The worship team singing behind the pulpit under blue lights', 'worship-3':'A worship leader singing with the choir behind him', 'worship-4':'The choir and worship leader in blue stage light, seen from the audience', 'worship-5':'Vocalists and the drummer leading a song on stage', 'worship-6':'The choir dancing on a red-lit stage', 'worship-7':'A keyboard player on a red-lit stage beside the Koinonia screen', 'worship-8':'The choir singing on stage during an evening session' };
 const gallery = list => list.length ? `<div class="gal">${list.map(n => `<div class="ph">${img(n, GALT[n] || 'A moment from Koinonia','(min-width:800px) 25vw, 50vw')}</div>`).join('')}</div>`
   : `<div class="empty"><h3>Photos on the way</h3><p>Photographs from this edition will be added here after the conference.</p></div>`;
-const closeBlock = () => `<section class="close"><div class="bg">${img('worship-4','', '100vw')}</div><div class="wrap"><h2>Come home<br>this December.</h2><p>Koinonia is where the family remembers it is one body. Whether you belong to a CCFC church or you are curious, there is a seat for you at Koi 26'.</p><div class="row"><a class="btn" href="register.html">I am coming to Koi 26'</a><a class="btn btn--ghost" href="${MAIN}">Visit CCFC Zambia</a></div></div></section>`;
+const closeBlock = () => `<section class="close"><div class="bg">${img('worship-4','', '100vw')}</div><div class="wrap"><h2>Come home<br>this December.</h2><p>Koinonia is where the family remembers it is one body. Whether you belong to a CCFC church or you are curious, there is a seat for you at Koi 26'.</p><div class="row"><a class="btn" href="k26.html#details">Conference details</a><a class="btn btn--ghost" href="${MAIN}">Visit CCFC Zambia</a></div></div></section>`;
 
 
 const K26FAQ = [
@@ -259,7 +262,7 @@ const k26Hero = (upcoming=false) => `<section class="k26-banner ${upcoming ? 'k2
   <div class="k26-banner__intro"><${upcoming ? 'h2' : 'h1'} id="k26-title">Koinonia 26' Experience</${upcoming ? 'h2' : 'h1'}></div>
   <a class="k26-banner__art" href="assets/img/k26-official-cream-v2.png" aria-label="Open the official Koinonia 26 banner">${k26Banner(!upcoming)}</a>
   <div class="k26-banner__copy"><div><h2>The RESET</h2><p>Deep in Christ. One in fellowship. Sent to multiply.</p></div>
-  <div class="k26-banner__booking">${upcoming ? k26Compact() : ''}<p class="k26-banner__date">${set('k26_when')}<br><span>Lusaka, Zambia</span></p><div class="row"><a class="btn" href="register.html">Register for Koi 26'</a><a class="btn btn--ghost" href="program.html">View the program</a><a class="btn btn--ghost" href="k26.html#details">Conference details</a></div></div></div>
+  <div class="k26-banner__booking">${upcoming ? k26Compact() : ''}<p class="k26-banner__date">${set('k26_when')}<br><span>Lusaka, Zambia</span></p><div class="row"><a class="btn" href="k26.html#details">Conference details</a><a class="btn btn--ghost" href="program.html">View the program</a></div></div></div>
 </div></section>`;
 function editionPage(e){
   const metaRows = [['When', e.when], ['Where', e.where], e.theme ? ['Theme', `"${e.theme}"`] : null, e.verses ? ['Theme scriptures', e.verses.map(vref).join(', ')] : null, e.cost ? ['Delegate fee', e.cost] : null].filter(Boolean);
@@ -271,7 +274,7 @@ function editionPage(e){
       ? `<h1 class="klock mt-1"><span class="sr-only">Koinonia ${e.n}': ${e.theme}</span>${kstack(true)}<span class="klock__side" aria-hidden="true"><span class="klock__year">20${e.n}</span><span class="klock__theme">${e.theme}</span></span></h1>`
       : `<h1 class="hero__k mt-1">KOINONIA ${e.n}' Experience</h1>${e.theme ? `<div class="hero__theme"><small>Theme</small>${e.theme}</div>` : ''}`}
     <p>${e.blurb}</p>
-    <div class="row">${e.status==='next' ? `<a class="btn" href="register.html">I am coming</a>` : (e.videos.length ? `<a class="btn" href="#videos">Watch the worship</a>` : P ? `<a class="btn" href="${e.key}-photos.html">See the photos</a>` : '')}<a class="btn btn--ghost" href="#details">Details</a></div>
+    <div class="row">${e.status==='next' ? `<a class="btn" href="k26.html#details">Conference details</a>` : (e.videos.length ? `<a class="btn" href="#videos">Watch the worship</a>` : P ? `<a class="btn" href="${e.key}-photos.html">See the photos</a>` : '')}<a class="btn btn--ghost" href="#details">Details</a></div>
   </div>
   ${e.status === 'next' ? '' : `<div class="hero__meta">${metaRows.slice(0,3).map(([k,v]) => `<div><b>${k}</b><span>${v}</span></div>`).join('')}</div>`}</div>
 </section>`;
@@ -294,7 +297,7 @@ const home = { file:'index.html', title:'Home', og:'worship-1', desc:'Koinonia E
 <section class="video-hero" aria-labelledby="home-title"><div class="video-hero__frame"><video autoplay id="koi-hero-video" muted loop playsinline preload="none" poster="assets/img/hero-wc-poster.webp" aria-label="Worship Connect leading praise at Koinonia" data-hd="assets/img/hero-1080-v3.mp4" data-uhd="assets/img/hero-4k-v3.mp4"></video></div><div class="wrap">
   <h1 id="home-title">One family, deep in Christ.</h1>
   <p class="video-hero__intro">Three days of worship, the Word and fellowship.<br>Come home to Lusaka. Go out ready to multiply.</p>
-  <div class="row video-hero__actions"><a class="btn" href="register.html">Join us at Koi 26'</a><a class="link" href="#coming-up">Explore this year's gathering</a></div>
+  <div class="row video-hero__actions"><a class="btn" href="live.html" data-live-link hidden>Live</a><a class="link" href="k26.html#details">Conference details</a></div>
   <button class="video-hero__toggle" type="button" aria-controls="koi-hero-video" aria-label="Play worship video">Play video <span aria-hidden="true">▶</span></button>
   <div class="video-hero__caption"><span>Worship, fellowship and a family sent to multiply.</span><span>18 to 20 December 2026, Lusaka</span></div>
 </div></section>
@@ -316,7 +319,7 @@ const updates = { file:'updates.html', title:'Updates', og:'worship-3', desc:'Ko
 <section class="sec" id="feed" data-site="koinonia" style="padding-top:clamp(40px,6vw,70px)"><div class="wrap"><div class="feed__grid">
   <div><div class="feed__filters mb-2"></div><div class="feed__composer"></div><div class="feed__list mt-2"></div></div>
   <aside class="feed__side">
-    <div class="side"><h3>Koi 26', ${set('k26_when')}</h3><p>The theme is <b>${set('k26_theme')}</b>: Psalm 51:10-12, Isaiah 43:18-19 and 2 Corinthians 5:17.</p><a class="btn" href="register.html">I am coming to Koi 26'</a></div>
+    <div class="side"><h3>Koi 26', ${set('k26_when')}</h3><p>The theme is <b>${set('k26_theme')}</b>: Psalm 51:10-12, Isaiah 43:18-19 and 2 Corinthians 5:17.</p><a class="btn" href="k26.html#details">Conference details</a></div>
     <div class="side"><h3>Watch Koi 25'</h3><p>Both Worship Connect sets from Koi 25' are up.</p><a class="link" href="k25.html#videos">Watch the sets</a></div>
     <div class="side" data-guest><h3>Join the conversation</h3><p>One free account works on the church site, Koinonia and Worship Connect.</p><button class="btn btn--ghost" data-auth="up">Create account</button></div>
   </aside></div></div></section>` };
@@ -349,7 +352,7 @@ const notFound = { file:'404.html', title:'Page not found', og:'worship-1', noin
   <span class="pill">Error 404</span>
   <h1 class="hero__k mt-1" style="font-size:clamp(3rem,10vw,7rem)">Lost in Lusaka</h1>
   <p class="lede mt-1">This page does not exist, or it has moved. Everything about Koinonia is one tap away.</p>
-  <div class="row mt-2"><a class="btn" href="index.html">Koinonia home</a><a class="btn btn--ghost" href="register.html">Register for Koi 26'</a></div>
+  <div class="row mt-2"><a class="btn" href="index.html">Koinonia home</a><a class="btn btn--ghost" href="k26.html#details">Conference details</a></div>
   <ul class="nf__links mt-3">
     <li><a href="k26.html"><b>Koi 26'</b><span>December 2026, register now</span></a></li>
     <li><a href="k25.html"><b>Koi 25'</b><span>Videos and speakers</span></a></li>
@@ -395,7 +398,164 @@ const registration = (() => { const e = EDITIONS.k26; return { file:'register.ht
     </form>
   </div>
 </div></section>` }; })();
-const pages = [home, registration, editionPage(EDITIONS.k24), editionPage(EDITIONS.k25), editionPage(EDITIONS.k26), ...PHOTO_EDS.slice().reverse().map(photosPage), updates, notFound];
+// Official Koinonia 26 Program at a Glance. All times are local to Lusaka.
+const LIVE_PROGRAM = [
+  { n:1, day:'Friday', date:'18 December', iso:'2026-12-18', focus:'Fellowship, Personal Renewal & Consecration', parts:[{ rows:[
+    ['08:30','13:30','Registration, welcome & intentional connection'],
+    ['13:30','14:00','Seating & conference preparation'],
+    ['14:00','14:45','Koinonia Welcome & Connect', 'key'],
+    ['14:45','16:45','The RESET Seminar', 'key', [
+      ['14:45','15:10','1. RESET Identity & Life'],
+      ['15:10','15:35','2. RESET the Heart'],
+      ['15:35','15:45','Refreshment / mobility break'],
+      ['15:45','16:10','3. RESET the Perspective'],
+      ['16:10','16:30','4. Respond to the RESET'],
+      ['16:30','16:45','Personal RESET Plan & prayer']]],
+    ['16:45','17:30','Dinner & fellowship'],
+    ['17:30','20:30','Times of Refreshing', 'key'],
+    ['20:30','','End of Day 1', 'end']] }] },
+  { n:2, day:'Saturday', date:'19 December', iso:'2026-12-19', focus:'Biblical Formation, Practical Transformation & Testimony', parts:[
+    { rows:[
+      ['07:30','08:00','Arrival & registration'],
+      ['08:00','08:45','Official Opening Ceremony', 'key'],
+      ['08:45','09:30','Altar of Nations', 'key'],
+      ['10:30','11:30','Word Feast', 'key'],
+      ['11:30','11:40','Refreshment'],
+      ['11:40','12:40','Word Feast II', 'key'],
+      ['12:40','13:00','Offering & announcements'],
+      ['13:00','14:00','Lunch & fellowship']] },
+    { label:'Afternoon and evening', focus:'Life Impact Conversations, Talent Expo & Testimonies', rows:[
+      ['14:00','16:00','Life Impact Conversations: Faith for Real Life', 'key'],
+      ['16:00','17:00','Refreshments & intentional connection'],
+      ['17:00','17:30','Supper'],
+      ['17:30','18:00','Emmanuel in the City, short film premiere', 'key'],
+      ['18:00','18:10','Senior Pastor’s exhortation'],
+      ['18:10','19:20','Talent Expo Night', 'key'],
+      ['19:20','20:30','Word & Wonders: Testimonies & Prayer', 'key'],
+      ['20:30','','End of Day 2', 'end']] }] },
+  { n:3, day:'Sunday', date:'20 December', iso:'2026-12-20', focus:'Communion & Missional Commissioning', parts:[{ rows:[
+    ['08:20','09:00','Arrival & registration'],
+    ['09:00','09:30','Praise & worship', 'key'],
+    ['09:30','10:30','Word Feast III', 'key'],
+    ['10:30','10:45','Response, testimonies & prayer'],
+    ['10:45','11:00','Offering & announcements'],
+    ['11:00','11:40','Holy Communion', 'key'],
+    ['11:40','12:15','Conference closing & commissioning', 'key'],
+    ['12:15','12:30','Official conference photograph'],
+    ['12:30','14:00','Lunch, fellowship & departures']] }] },
+];
+// Conference arrivals and departures count as programme activities. Use Lusaka time.
+const LIVE_LINK_WINDOWS = LIVE_PROGRAM.map(({iso, parts}) => {
+  const sessions = parts.flatMap(part => part.rows);
+  const [from] = sessions[0];
+  const [lastStart, lastEnd] = sessions.at(-1);
+  const start = Date.parse(iso + 'T' + from + ':00+02:00');
+  const end = Date.parse(iso + 'T' + (lastEnd || lastStart) + ':00+02:00');
+  return [start - 7200000, end + 7200000];
+});
+const live = { stories:true, file:'live.html', title:'Koi 26 Live', desc:KSEO['live.html'][1], body:`
+<section class="ld" hidden data-start="${K26.start}" data-days="${K26.days}">
+  <div class="ld-cover">
+    <div class="wrap ld-intro">
+      <h1>Day <strong id="ld-number">1</strong></h1>
+      <div class="ld-day">
+        <span class="ld-edition">Koinonia 26 <i></i> The RESET</span>
+        <div class="ld-clock"><span id="ld-state"></span><span id="ld-date"></span></div>
+        <h2 id="ld-focus"></h2>
+      </div>
+      <a href="#ld-program" class="ld-session"><small id="ld-when"></small><strong id="ld-current"></strong></a>
+    </div>
+    <nav class="wrap" id="ld-days" aria-label="Conference days"></nav>
+  </div>
+  <div class="wrap ld-content">
+    <div class="ld-heading"><h2>Stories <span id="ld-count"></span></h2>
+      <div class="ld-publish">
+        <button type="button" data-source="camera" aria-label="Camera" hidden><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h4l1-2h6l1 2h4v11H2z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6"/><circle cx="10" cy="11" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <button class="ld-create ld-add"><span class="ld-plus" aria-hidden="true">+</span> Add story</button>
+      </div>
+    </div>
+    <div class="ld-filters" hidden>
+      <div role="group" aria-label="Media type">
+        <button data-kind="all" aria-pressed="true">All</button>
+        <button data-kind="image" aria-pressed="false">Photos</button>
+        <button data-kind="video" aria-pressed="false">Videos</button>
+      </div>
+      <select id="ld-filter" aria-label="Filter by programme session"><option value="">All sessions</option></select>
+    </div>
+    <div id="ld-strip" aria-label="Stories by programme session"></div>
+    <p id="ld-no-match" hidden>No stories match these filters.</p>
+    <div id="ld-empty" hidden>
+      <div class="ld-actions">
+        <button type="button" data-source="camera"><svg viewBox="0 0 24 24"><path d="M3 6h4l1.5-2h7L17 6h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>Camera</button>
+        <button type="button" data-source="gallery"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 17 4-4 3 3 5-6 5 6"/></svg>Gallery</button>
+        <button type="button" data-source="text"><svg viewBox="0 0 24 24"><path d="M2 19 8 5l6 14M4 15h8m4-3c6-3 6 0 6 3v4m0-5c-8-1-8 7 0 4"/></svg>Text</button>
+      </div>
+      <p></p>
+    </div>
+    <p id="ld-status" role="status"></p>
+    <details id="ld-import" hidden>
+      <summary><span class="ld-import-icon" aria-hidden="true">＋</span><span>Preview local photos and videos<small>Private to this browser</small></span><span class="ld-import-chevron" aria-hidden="true">⌄</span></summary>
+      <div class="ld-import-body">
+        <label>Programme session<select id="ld-import-session" required></select></label>
+        <label class="ld-import-picker" for="ld-files"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 17 5-5 4 4 4-6 5 7"/></svg><strong>Choose photos &amp; videos</strong><small>Select multiple files</small></label>
+        <input class="sr" type="file" multiple id="ld-files" aria-label="Preview files" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime">
+        <p role="status"></p>
+      </div>
+    </details>
+    <noscript>Enable JavaScript to watch and share stories.</noscript>
+    <section id="ld-program" aria-labelledby="ld-program-title">
+      <div class="ld-heading"><h2 id="ld-program-title">Programme</h2><span>Lusaka <time id="ld-time"></time></span></div>
+      <ol id="ld-sessions"></ol>
+    </section>
+    <script type="application/json" id="ld-data">${JSON.stringify(LIVE_PROGRAM).replace(/</g,'\\u003c')}</script>
+  </div>
+  <dialog id="ld-view" aria-label="Day stories">
+    <div id="ld-progress"></div>
+    <div class="ld-controls"><span></span><button id="ld-remove" hidden>Remove</button><button id="ld-pause">Pause</button><button aria-label="Close stories" class="ld-close">×</button></div>
+    <button id="ld-prev" aria-label="Previous story">‹</button><div id="ld-frame"></div><button id="ld-next" aria-label="Next story">›</button>
+    <div id="ld-caption"><strong></strong><small></small><p></p></div>
+  </dialog>
+  <dialog id="ld-compose" aria-labelledby="ld-title">
+    <form><div class="ld-heading"><h3 id="ld-title">Add story</h3><button type="button" class="ld-close" aria-label="Close composer">×</button></div>
+    <fieldset id="ld-file">
+      <legend class="sr">Choose story media</legend>
+      <div class="ld-sources">
+        <button type="button" id="ld-gallery"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 17 4-4 3 3 5-6 5 6"/></svg>Gallery</button>
+        <button type="button" id="ld-camera"><svg viewBox="0 0 24 24"><path d="M3 6h4l1.5-2h7L17 6h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>Camera</button>
+      </div>
+      <input hidden type="file" id="ld-library" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm">
+      <input hidden type="file" id="ld-still" accept="image/*" capture="environment">
+      <input hidden type="file" id="ld-clip" accept="video/*" capture="environment">
+      <small class="ld-limit">Photos and videos up to 25 MB</small>
+      <div id="ld-preview"></div>
+      <button hidden type="button" id="ld-clear">Remove media</button>
+    </fieldset>
+    <label class="ld-choice">When was this?<select id="ld-choice" required></select></label>
+    <textarea aria-label="Story text" rows="3" maxlength="300" placeholder="Add a caption or share a thought…"></textarea>
+    <p id="ld-note" role="status"></p><button type="submit" class="btn ld-add">Share story <span aria-hidden="true">↗</span></button></form>
+  </dialog>
+  <dialog id="ld-capture" aria-label="Story camera">
+    <video id="ld-camera-preview" autoplay muted playsinline aria-hidden="true"></video>
+    <header class="ld-capture-head"><button type="button" class="ld-close" aria-label="Back to story">×</button><span id="ld-camera-clock" hidden>0:00</span></header>
+    <div id="ld-camera-message" role="status">Opening camera…</div>
+    <div class="ld-capture-controls">
+      <div class="ld-camera-modes" role="group" aria-label="Capture mode">
+        <button type="button" data-capture-mode="photo" aria-pressed="true">Photo</button>
+        <button type="button" data-capture-mode="video" aria-pressed="false">Video</button>
+      </div>
+      <button type="button" id="ld-shutter" aria-label="Take photo" disabled><span></span></button>
+      <button type="button" id="ld-native-camera" hidden>Use device camera</button>
+    </div>
+  </dialog>
+</section>` };
+const archive = { stories:true, file:'k26-archive.html', noindex:true, title:'Koi 26 Archive', desc:KSEO['k26-archive.html'][1], body:`
+<section id="ld-gate" hidden><div class="wrap">
+  <small>Koinonia Experience / 2026</small>
+  <h1>Members’ gallery</h1>
+  <p>Sign in with your member account to revisit all three days of The RESET.</p>
+  <button class="btn" data-auth="in">Sign in</button>
+</div></section>` + live.body };
+const pages = [home, live, archive, registration, editionPage(EDITIONS.k24), editionPage(EDITIONS.k25), editionPage(EDITIONS.k26), ...PHOTO_EDS.slice().reverse().map(photosPage), updates, notFound];
 /* page editor: text, photos, links and sections the Master Admin changed through Yuriel Prime (admin panel) are baked into the HTML */
 const PAGE_CONTENT = SEO.loadPageContent('koinonia'), CONTENT_MAP = [];
 for (const p of pages){ SEO.lint(p, KSEO[p.file][0], KSEO[p.file][1]); const html = SEO.editable(SEO.clean(layout(p)), { site:'koinonia', file:p.file, origin:ORIGIN, overrides:PAGE_CONTENT, map:CONTENT_MAP }); if (/[—–]/.test(html)) { console.error('dash in', p.file); process.exit(1); } fs.writeFileSync(path.join(__dirname, p.file), html); }

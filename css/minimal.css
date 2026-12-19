@@ -361,3 +361,19 @@ h2{font-size:clamp(2rem,4vw,3.5rem);max-width:24ch}h3{font-size:1.25rem;letter-s
 
 /* hero headline balances its lines; (Coming up poster design restored from main) */
 .video-hero h1{max-width:18ch;text-wrap:balance}
+
+[data-live-link][hidden], [data-live-menu-details][hidden] { display:none!important; }
+.nav .nav__cta[data-live-link] {
+ display:inline-flex; align-items:center; justify-content:center; gap:8px;
+ min-height:40px; padding:0 12px; color:#102e55; background:#faf5e8;
+ border:1px solid #dfc997; border-radius:8px; font-size:14px; font-weight:650;
+}
+.nav .nav__cta[data-live-link]::before {
+ content:""; width:6px; height:6px; border-radius:50%; background:#94702d;
+}
+.nav .nav__cta[data-live-link]:hover { background:#f1e5c8; }
+@media(max-width:360px) {
+ .nav .wrap:has(.nav__cta[data-live-link]:not([hidden])) { gap:8px; }
+ .nav .nav__cta[data-live-link] { padding-inline:8px; }
+ .nav .wrap:has(.nav__cta[data-live-link]:not([hidden])) .klogo { max-width:116px; }
+}

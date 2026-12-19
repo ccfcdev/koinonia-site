@@ -32,3 +32,19 @@ Colours: Koinonia Orange #FB7624, Fellowship Blue #013E87, Covenant Gold #886C2B
 The program uses a React component in `src/program.jsx` for Day 1–3 navigation and the Simplified/Detailed toggle. Scrolling down or up automatically updates the highlighted day while all three schedules remain in a continuous flow. It preserves the selected day when changing detail level and supports arrow keys, Home and End. The existing site styles provide the visual theme; transitions respect reduced motion.
 
 After editing the component, run `npm ci` then `npm run build:program`. Commit the generated `program-page.js` and program HTML alongside the source so static hosting can serve the page without a runtime build.
+
+## Koi 26 day stories
+
+Open /live or /live?day=2. The cover uses the K26 dates from the site build. The database independently checks 18 to 20 December 2026 in Africa/Lusaka. Keep both in sync if dates move.
+
+The migration in supabase/migrations targets the existing CCFC project with profiles, member_cards and current_role. It creates a private k26-stories bucket and k26_stories table. Apply through the approved release process before enabling the page. Public access starts on 18 December 2026 at 00:00 Lusaka time. From 21 through 27 December only replay is available. At 00:00 on 28 December /live redirects to /k26-archive with the selected day preserved. The archive requires an authenticated member or staff profile. Both story and object reads use database policies. Verify storage.allow_only_operation support and existing bucket policies on staging before release. Anyone can watch and post during the current day without creating an account, signing in, paying or checking in. There is no identity or attendance verification. Official Updates remain separate.
+
+The gallery shows the full day grouped by programme session and refreshes every 15 seconds. Replay follows programme order. The live day puts the latest sessions first. Attendee stories remain available for replay. A private key stored in the posting browser allows withdrawal. Clearing browser data loses that ability. Leaders and admins can also withdraw posts. Withdrawn IDs stay reserved. Private downloads use the Storage API directly. The site cannot recall files people have already saved. Staff should clean up unused, withdrawn and incomplete media through the Storage API. Files are limited to 25 MiB each. There is no scheduled purge or overall storage quota in this migration. Check storage capacity, abuse controls and retention before launch. Public uploads can consume the free storage allowance.
+
+On localhost and 127.0.0.1 only, the preview stores stories in IndexedDB in the current browser and never sends them to Supabase. Gallery uses the system file picker. Camera requests browser camera access on mobile and desktop and provides Photo and Video modes. Recording requests microphone access and stops after 60 seconds or near the existing 25 MiB file limit. Browsers without live camera access can use the native photo or video picker. Gallery accepts existing photos and videos. Hosting permissions permit camera and microphone access only on the Live page; verify on iOS, Android and desktop before release.
+
+Run node supabase/tests/day.cjs with @electric-sql/pglite available on NODE_PATH for isolated policy checks against a disposable database. No hosted credentials are required.
+
+The Live page uses the Koinonia 26 Program at a Glance in LIVE_PROGRAM in build.js. Times are scheduled in Lusaka. The composer suggests the current slot and lets the poster choose when the media was captured. The viewer shows the scheduled range, not an invented capture time. Unassigned items appear under Around the conference.
+
+Keep real media in private Storage. Never include story files in static assets. Local replay during Koi 26 offers a browser-only preview where a batch of files can be assigned to a past session without publishing.

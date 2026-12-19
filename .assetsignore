@@ -27,3 +27,5 @@ build-program.js
 package.json
 package-lock.json
 src
+
+assets/k26/
