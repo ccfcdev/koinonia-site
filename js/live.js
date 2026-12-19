@@ -98,10 +98,9 @@
   }
   trackTime();
   const strip = $('#ld-strip'), status = $('#ld-status'), add = $('.ld-heading .ld-add');
-  const viewer = $('#ld-view'), frame = $('#ld-frame'), pause = $('#ld-pause');
-  const composer = $('#ld-compose'), form = $('#ld-compose form'), sources = $('#ld-file');
-  const note = $('#ld-note'), field = $('#ld-compose textarea'), submit = $('#ld-compose [type=submit]');
-  let api, stories = [], playback, index, timer, previewUrl, loading = 0;
+  const viewer = $('#ld-view'), frame = $('#ld-frame');
+  const composer = $('#ld-compose');
+  let api, stories = [], playback, index, timer, loading = 0;
   const seen = new Set();
   try { JSON.parse(sessionStorage.getItem('k26-seen') || '[]').forEach(id => seen.add(id)); } catch {}
   function mediaElement(media) {
@@ -114,7 +113,7 @@
   }
   const other = {from:'other',name:'Around the conference'};
   const groups = [...sessions,other];
-  const filter = $('#ld-filter'), choice = $('#ld-choice'), importSession = $('#ld-import-session');
+  const filter = $('#ld-filter'), importSession = $('#ld-import-session');
   const range = session => session.to ? session.from + ' – ' + session.to : '';
   const revised = {'09:30':'10:30','11:00':'11:30','11:15':'11:40','12:45':'12:40'};
   const groupOf = story => {
@@ -125,16 +124,17 @@
   for (const session of groups) {
     const name = session === other ? other.name : session.from + ' · ' + session.name;
     filter.add(new Option(session.name,session.from));
-    for (const select of [choice,importSession]) select.add(new Option(name,session.from));
+    importSession.add(new Option(name,session.from));
   }
-  let kind = 'all', activeId;
-  const typeButtons = [...document.querySelectorAll('[data-kind]')];
+  let kind = 'all', activeId, paused = false;
+  const filterUI=window.KoiLiveUI.filters($('#ld-react-filters'),{
+    onChange(value){ kind=value;render(); }
+  });
   function selectKind(value) {
     kind = value;
-    for (const button of typeButtons) button.setAttribute('aria-pressed',String(button.dataset.kind === kind));
+    filterUI.select(kind);
     render();
   }
-  for (const button of typeButtons) button.onclick = () => selectKind(button.dataset.kind);
   filter.onchange = render;
   // Keep private downloads local to the current document. Release them when a tile leaves.
   const downloads = new Map();
@@ -262,7 +262,6 @@
     activeId = s.id;
     seen.add(s.id);
     try { sessionStorage.setItem('k26-seen',JSON.stringify([...seen].slice(-200))); } catch {}
-    $('#ld-remove').hidden = !s.removable;
     $('#ld-prev').hidden = !index;
     const progress = $('#ld-progress');
     progress.replaceChildren();
@@ -272,7 +271,7 @@
       progress.appendChild(document.createElement('span')).append(bar);
       return bar;
     });
-    $('.ld-controls span').textContent = s.name + '  ·  ' + (index+1) + ' / ' + playback.length;
+
     const session = groupOf(s);
     $('#ld-caption strong').textContent = session.name;
     $('#ld-caption small').textContent = [title,range(session)].filter(Boolean).join(' · ');
@@ -282,7 +281,8 @@
     frame.className = '';
     frame.textContent = s.media ? '' : s.body;
     const video = s.media?.type === 'video';
-    pause.hidden = video;
+    paused = !video && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    viewerUI.update({id:s.id,label:s.name + '  ·  ' + (index+1) + ' / ' + playback.length,removable:s.removable,video,paused});
     if (s.body?.length > 100 && !s.media) frame.style.fontSize = 'clamp(20px,3.4dvh,32px)';
     else frame.style.fontSize = '';
     if (s.media) {
@@ -302,31 +302,30 @@
           if (!frame.contains(el)) return;
           frame.removeAttribute('aria-busy');
           if (!el.src) frame.textContent = 'Media unavailable';
-          if (!video && pause.textContent === 'Pause') timer.play();
+          if (!video && !paused) timer.play();
         });
       }
     }
-    pause.textContent = 'Pause';
     if (!video) {
       timer = bars[index].animate([{width:'0%'},{width:'100%'}],{duration:8500,fill:'forwards'});
       timer.onfinish = () => show(index+1);
       if (s.media?.path) timer.pause();
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) pause.click();
+      if (paused) timer.pause();
     }
   }
-  $('#ld-remove').onclick = async () => {
+  async function removeCurrent() {
     const story = playback[index];
     if (!story.removable || !confirm('Remove this story for everyone?')) return;
     viewer.close();
     try { await api.remove(story); await refresh(); }
     catch { status.textContent = 'Could not remove the story. Try again.'; }
-  };
-  pause.onclick = () => {
-    const playing = pause.textContent === 'Pause';
-    if (playing || frame.hasAttribute('aria-busy')) timer.pause();
-    else timer.play();
-    pause.textContent = playing ? 'Play' : 'Pause';
-  };
+  }
+  function togglePause() {
+    paused=!paused;
+    if (paused || frame.hasAttribute('aria-busy')) timer?.pause();
+    else timer?.play();
+    viewerUI.update({paused});
+  }
   let touch;
   frame.ontouchstart = e => { touch = e.touches[0]; };
   frame.ontouchend = e => {
@@ -474,78 +473,64 @@
     } catch { message.textContent = 'Could not save all files. Check available browser storage.'; await refresh(); }
     finally { e.target.value = ''; e.target.disabled = importSession.disabled = false; }
   };
-  const clear = $('#ld-clear');
-  const mediaPreview = $('.ld-media-preview');
-  const sendLabel = $('.ld-send-label',submit);
-  function setMediaMode(hasMedia) {
-    composer.toggleAttribute('data-media',hasMedia);
-    mediaPreview.hidden = !hasMedia;
-    clear.hidden = !hasMedia;
-    field.placeholder = hasMedia ? 'Add a caption…' : 'Write a status…';
-    field.rows = hasMedia ? 1 : 2;
-    field.setAttribute('aria-label',hasMedia ? 'Story caption' : 'Story text');
-  }
-  const guidance = 'Stories are public. Only share with permission.';
-  let file;
-  add.onclick = () => {
-    $('#ld-title').textContent = 'Add a Day ' + day + ' story';
-    note.textContent = api?.preview ? 'Local preview · Only you can see this story.' : guidance;
-    choice.value = atTime(clock.format(Date.now()))?.from || 'other';
-    composer.showModal();
-  };
-  document.querySelectorAll('[data-source]').forEach(button => {
-    button.onclick = () => {
-      if (today() !== day) return;
-      add.click();
-      switch (button.dataset.source) {
-        case 'camera': $('#ld-camera').click(); break;
-        case 'gallery': $('#ld-gallery').click(); break;
-        case 'text': field.focus(); break;
-      }
-    };
-  });
-  function resetFile() {
-    URL.revokeObjectURL(previewUrl);
-    previewUrl = file = undefined;
-    $('#ld-preview').replaceChildren();
-    setMediaMode(false);
-    note.textContent = api?.preview ? 'Local preview · Only you can see this story.' : guidance;
-  }
-  clear.onclick = resetFile;
-  const maxMediaSize = 25 * 1024 * 1024;
-  function selectMedia(chosen) {
-    if (!chosen) return false;
-    if (!chosen.size || chosen.size > maxMediaSize || !$('#ld-library').accept.split(',').includes(chosen.type)) {
-      note.textContent = 'Choose a JPG, PNG, WebP, MP4, MOV or WebM up to 25 MB.';
-      return false;
+  const composerUI = window.KoiLiveUI.composer(composer,{
+    day,sessions:groups,
+    defaultSession:()=>atTime(clock.format(Date.now()))?.from || 'other',
+    guidance:()=>api?.preview ? 'Local preview · Only you can see this story.' : 'Stories are public. Only share with permission.',
+    onCamera:()=>openCapture(),
+    onPost:async(body,file,session)=>{
+      if (!api) throw Error('Connecting to stories. Try again in a moment.');
+      if (day !== today()) throw Error('Posting has closed for this day.');
+      try { await api.post(day,body,file,session); }
+      catch { throw Error('Could not post. Check your connection and try again.'); }
+    },
+    onSuccess:()=>{
+      filter.value='';
+      selectKind('all');
+      strip.scrollLeft=0;
+      refresh();
+      root.dispatchEvent(new CustomEvent('koi:notice',{detail:'Story shared'}));
     }
-    resetFile();
-    file = chosen;
-    previewUrl = URL.createObjectURL(file);
-    const preview = mediaElement({url:previewUrl,type:file.type.split('/')[0]});
-    preview.onerror = () => {
-      if (file !== chosen) return;
-      resetFile();
-      note.textContent = 'This device cannot preview the file. Try another format.';
-    };
-    $('#ld-preview').append(preview);
-    setMediaMode(true);
-    return true;
+  });
+  add.onclick = () => { if (day === today()) composerUI.open(); };
+  document.querySelectorAll('[data-source]').forEach(button => {
+    button.onclick = () => { if (today() === day) composerUI.open(button.dataset.source); };
+  });
+  const maxMediaSize = 25*1024*1024, still=$('#ld-still'), clip=$('#ld-clip');
+  const selectMedia = chosen => composerUI.chooseMedia(chosen);
+
+  async function downloadCurrent() {
+    const story=playback?.[index];
+    if (!story || phase() !== initial) throw Error('Story unavailable');
+    let blob, extension='txt';
+    if (story.media) {
+      if (story.media.path) blob=await api.download(story.media.path);
+      else if (story.media.url) {
+        const response=await fetch(story.media.url);
+        if (!response.ok) throw Error('Media unavailable');
+        blob=await response.blob();
+      }
+      if (!blob?.size) throw Error('Media unavailable');
+      const extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'};
+      extension=extensions[blob.type] || story.media.path?.split('.').pop() || (story.media.type==='video'?'mp4':'jpg');
+    } else blob=new Blob([story.body],{type:'text/plain;charset=utf-8'});
+    if (phase() !== initial) throw Error('Story unavailable');
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');
+    link.href=url;
+    link.download='Koi26-Day'+day+'-'+story.id+'.'+extension;
+    viewer.append(link);
+    try { link.click(); } finally { link.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000); }
   }
-  const library = $('#ld-library'), still = $('#ld-still'), clip = $('#ld-clip');
-  $('#ld-gallery').onclick = () => {
-    library.value = '';
-    library.click();
-  };
-  library.onchange = () => selectMedia(library.files[0]);
+  const viewerUI=window.KoiLiveUI.viewer($('#ld-view-actions'),{viewer,onDownload:downloadCurrent,onRemove:removeCurrent,onPause:togglePause,onClose:()=>viewer.close()});
+  window.KoiLiveUI.motion($('#ld-motion'),root);
 
   // One camera screen, with native capture as a fallback on browsers without live camera access.
   const camera = $('#ld-capture'), cameraPreview = $('#ld-camera-preview');
-  const cameraMessage = $('#ld-camera-message'), cameraClock = $('#ld-camera-clock');
-  const shutter = $('#ld-shutter'), nativeCamera = $('#ld-native-camera');
-  const flip = $('#ld-camera-flip'), facingLabel = $('#ld-camera-facing');
-  const modeButtons = [...camera.querySelectorAll('[data-capture-mode]')];
-  const zoomValue = $('#ld-zoom-value');
+  const cameraUI=window.KoiLiveUI.camera($('#ld-camera-ui'),{
+    onClose:()=>camera.close(),onFlip:flipCamera,onMode:chooseCameraMode,
+    onShutter:pressShutter,onNative:captureNative
+  });
   const canCropVideo = typeof HTMLCanvasElement.prototype.captureStream === 'function';
   let facing = 'environment', zoom = 1, zoomedStream, zoomFrame;
   let cameraMode = 'photo', cameraStream, micStream, recorder, recordingTimer;
@@ -564,30 +549,23 @@
   function setCameraMode(mode) {
     cameraMode = mode;
     camera.dataset.mode = mode;
-    for (const button of modeButtons) button.setAttribute('aria-pressed',String(button.dataset.captureMode === mode));
-    shutter.setAttribute('aria-label',mode === 'photo' ? 'Take photo' : 'Start recording');
+    cameraUI.update({mode});
     if (mode === 'video' && !canCropVideo) setZoom(1);
     showZoomValue();
   }
   function showCameraFallback(message) {
     cameraFallback = true;
-    cameraMessage.textContent = message;
-    shutter.disabled = false;
-    nativeCamera.hidden = zoomValue.hidden = true;
+    cameraUI.update({message,busy:false,flipBusy:false,native:false,showZoom:false});
   }
   function setFacing(value) {
     facing = value;
     camera.dataset.facing = value;
-    const selfie = value === 'user';
-    facingLabel.textContent = selfie ? 'Rear' : 'Selfie';
-    flip.setAttribute('aria-label',selfie ? 'Switch to rear camera' : 'Switch to selfie camera');
+    cameraUI.update({facing:value});
   }
   async function openCamera(previousFacing) {
     releaseCamera();
     cameraFallback = false;
-    nativeCamera.hidden = zoomValue.hidden = true;
-    shutter.disabled = flip.disabled = true;
-    cameraMessage.textContent = 'Opening camera…';
+    cameraUI.update({native:false,showZoom:false,busy:true,flipBusy:true,message:'Opening camera…'});
     const generation = cameraGeneration;
     try {
       const facingMode = previousFacing ? {exact:facing} : {ideal:facing};
@@ -605,9 +583,7 @@
       await cameraPreview.play();
       if (!camera.open || generation !== cameraGeneration) return;
       camera.style.setProperty('--camera-ratio',cameraPreview.videoWidth / cameraPreview.videoHeight);
-      cameraMessage.textContent = '';
-      shutter.disabled = flip.disabled = false;
-      nativeCamera.hidden = false;
+      cameraUI.update({message:'',busy:false,flipBusy:false,native:true});
       showZoomValue();
     } catch {
       if (!camera.open || generation !== cameraGeneration) return;
@@ -615,30 +591,28 @@
         const unavailable = facing === 'user' ? 'Selfie camera unavailable on this device.' : 'Rear camera unavailable on this device.';
         setFacing(previousFacing);
         await openCamera();
-        if (camera.open && !cameraFallback && cameraStream && facing === previousFacing) cameraMessage.textContent = unavailable;
+        if (camera.open && !cameraFallback && cameraStream && facing === previousFacing) cameraUI.update({message:unavailable});
       } else {
         releaseCamera();
-        flip.disabled = false;
         showCameraFallback('Use your device camera to capture a photo or video.');
       }
     }
   }
-  $('#ld-camera').onclick = () => {
+  function openCapture() {
     setFacing('environment');
     setZoom(1);
     setCameraMode('photo');
-    cameraClock.hidden = true;
     camera.dataset.recording = 'false';
-    modeButtons.forEach(button => button.disabled = false);
+    cameraUI.update({recording:false,modeBusy:false});
     camera.showModal();
     openCamera();
-  };
-  flip.onclick = () => {
+  }
+  function flipCamera() {
     if (cameraBusy || recorder) return;
     const previous = facing;
     setFacing(facing === 'user' ? 'environment' : 'user');
     if (!cameraFallback) openCamera(previous);
-  };
+  }
   function captureNative() {
     releaseCamera();
     showCameraFallback('Use your device camera to capture a photo or video.');
@@ -649,23 +623,21 @@
   }
   for (const input of [still,clip]) input.onchange = () => {
     if (selectMedia(input.files[0]) && camera.open) camera.close();
-    else if (input.files.length) cameraMessage.textContent = note.textContent;
+    else if (input.files.length) cameraUI.update({message:composerUI.getMessage()});
   };
-  nativeCamera.onclick = captureNative;
-  for (const button of modeButtons) button.onclick = () => {
-    if (!cameraBusy && !recorder) setCameraMode(button.dataset.captureMode);
-  };
+  function chooseCameraMode(mode) {
+    if (!cameraBusy && !recorder) setCameraMode(mode);
+  }
   function finishCapture(blob, name) {
     if (!blob || !blob.size || blob.size > maxMediaSize) {
-      cameraMessage.textContent = 'That capture is too large. Try a shorter video or use Gallery.';
+      cameraUI.update({message:'That capture is too large. Try a shorter video or use Gallery.'});
       return;
     }
     if (selectMedia(new File([blob],name,{type:blob.type})) && camera.open) camera.close();
-    else cameraMessage.textContent = note.textContent;
+    else cameraUI.update({message:composerUI.getMessage()});
   }
   function setZoom(value) {
     zoom = Math.max(1,Math.min(3,Math.round(value * 10) / 10));
-    zoomValue.textContent = zoom + '×';
     showZoomValue();
     camera.style.setProperty('--camera-zoom',zoom);
   }
@@ -673,7 +645,7 @@
     return !!cameraStream && (cameraMode === 'photo' || canCropVideo) && !cameraFallback;
   }
   function showZoomValue() {
-    zoomValue.hidden = zoom === 1 || !canZoom();
+    cameraUI.update({zoom,showZoom:zoom !== 1 && canZoom()});
   }
 
   const pinchDistance = touches => Math.hypot(
@@ -727,10 +699,12 @@
     const canvas = captureCanvas();
     drawCamera(canvas,canvas.getContext('2d'));
     const generation = cameraGeneration;
-    cameraBusy = shutter.disabled = true;
+    cameraBusy = true;
+    cameraUI.update({busy:true});
     canvas.toBlob(blob => {
       if (!camera.open || generation !== cameraGeneration) return;
-      cameraBusy = shutter.disabled = false;
+      cameraBusy = false;
+      cameraUI.update({busy:false});
       finishCapture(blob,'koi-photo.jpg');
     },'image/jpeg',0.88);
   }
@@ -742,11 +716,9 @@
     const type = ['video/mp4','video/webm'].find(mime => MediaRecorder.isTypeSupported(mime));
     if (!type) { captureNative(); return; }
     const generation = cameraGeneration;
-    cameraBusy = shutter.disabled = true;
-    cameraMessage.textContent = 'Preparing video…';
-    flip.disabled = true;
-    modeButtons.forEach(button => button.disabled = true);
-    nativeCamera.hidden = true;
+    cameraBusy = true;
+    cameraUI.update({busy:true});
+    cameraUI.update({message:'Preparing video…',flipBusy:true,modeBusy:true,native:false});
     try {
       // Request microphone access only when the attendee records a video.
       try {
@@ -775,35 +747,30 @@
         stopVideoCrop();
         micStream?.getTracks().forEach(track => track.stop());
         micStream = recorder = undefined;
-        cameraBusy = shutter.disabled = flip.disabled = false;
+        cameraBusy = false;
         camera.dataset.recording = 'false';
-        cameraClock.hidden = true;
-        modeButtons.forEach(button => button.disabled = false);
-        nativeCamera.hidden = false;
+        cameraUI.update({busy:false,flipBusy:false,modeBusy:false,native:true,recording:false});
         setCameraMode('video');
         if (failed) {
-          cameraMessage.textContent = 'Recording failed. Use your device camera or try again.';
+          cameraUI.update({message:'Recording failed. Use your device camera or try again.'});
           return;
         }
-        cameraMessage.textContent = '';
+        cameraUI.update({message:''});
         finishCapture(new Blob(chunks,{type}),type === 'video/mp4' ? 'koi-video.mp4' : 'koi-video.webm');
       };
       recording.onerror = () => {
         failed = true;
         if (recording.state !== 'inactive') recording.stop();
-        cameraMessage.textContent = 'Recording failed. Try your device camera.';
+        cameraUI.update({message:'Recording failed. Try your device camera.'});
       };
       recording.start(250);
       const started = Date.now();
-      cameraClock.textContent = '0:00';
-      cameraClock.hidden = false;
       camera.dataset.recording = 'true';
-      cameraMessage.textContent = micStream ? '' : 'Recording without sound';
-      shutter.setAttribute('aria-label','Stop recording');
-      cameraBusy = shutter.disabled = false;
+      cameraBusy = false;
+      cameraUI.update({recording:true,clock:'0:00',message:micStream?'':'Recording without sound',busy:false});
       recordingTimer = setInterval(() => {
         const seconds = Math.floor((Date.now() - started)/1000);
-        cameraClock.textContent = Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0');
+        cameraUI.update({clock:Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0')});
         if (seconds >= 60 && recording.state === 'recording') recording.stop();
       },250);
     } catch {
@@ -811,51 +778,23 @@
         stopVideoCrop();
         micStream?.getTracks().forEach(track => track.stop());
         micStream = recorder = undefined;
-        cameraBusy = shutter.disabled = flip.disabled = false;
-        modeButtons.forEach(button => button.disabled = false);
-        nativeCamera.hidden = false;
-        cameraMessage.textContent = 'Recording unavailable. Use your device camera.';
+        cameraBusy = false;
+        cameraUI.update({busy:false,flipBusy:false,modeBusy:false,native:true,message:'Recording unavailable. Use your device camera.'});
         cameraFallback = true;
       }
     }
   }
-  shutter.onclick = () => {
+  function pressShutter() {
     if (cameraBusy) return;
     if (recorder?.state === 'recording') {
-      shutter.disabled = true;
+      cameraUI.update({busy:true});
       recorder.stop();
     } else if (cameraFallback) captureNative();
     else if (cameraMode === 'photo') takePhoto();
     else startRecording();
-  };
+  }
   camera.onclose = releaseCamera;
   window.addEventListener('pagehide',releaseCamera);
-  composer.onclose = () => { form.reset(); resetFile(); };
-  composer.oncancel = e => { if (submit.disabled) e.preventDefault(); };
-  form.onsubmit = async e => {
-    e.preventDefault();
-    if (!api) { note.textContent = 'Connecting to stories. Try again in a moment.'; return; }
-    const body = field.value.trim();
-    if (submit.disabled) return;
-    if (day !== today()) { note.textContent = 'Posting has closed for this day.'; return; }
-    if (!body && !file) { note.textContent = 'Add something to your story first.'; return; }
-    choice.disabled = field.disabled = sources.disabled = submit.disabled = $('#ld-compose .ld-close').disabled = true;
-    note.textContent = 'Posting…';
-    sendLabel.textContent = 'Posting…';
-    try {
-      await api.post(day,body,file,choice.value);
-      filter.value = '';
-      selectKind('all');
-      composer.close();
-      strip.scrollLeft = 0;
-      await refresh();
-    } catch { note.textContent = 'Could not post. Check your connection and try again.'; }
-    finally {
-      choice.disabled = field.disabled = sources.disabled = submit.disabled = $('#ld-compose .ld-close').disabled = false;
-      sendLabel.textContent = 'Share story';
-    }
-  };
-
   updateDay();
   setInterval(refresh,15000);
   document.addEventListener('visibilitychange',refresh);

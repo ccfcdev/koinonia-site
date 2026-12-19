@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "The annual family conference of Christ Connect Family Church. Intended for `koinonia.<church-domain>`.",
   "scripts": {
-    "build:program": "esbuild src/program.jsx --bundle --minify --define:process.env.NODE_ENV='\"production\"' --outfile=program-page.js && node build-program.js"
+    "build:program": "esbuild src/program.jsx --bundle --minify --define:process.env.NODE_ENV='\"production\"' --outfile=program-page.js && node build-program.js",
+    "build:live": "esbuild src/live-ui.jsx --bundle --minify --legal-comments=eof --define:process.env.NODE_ENV='\"production\"' --outfile=js/live-ui.js"
   },
   "repository": {
     "type": "git",

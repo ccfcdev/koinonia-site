@@ -48,3 +48,5 @@ Run node supabase/tests/day.cjs with @electric-sql/pglite available on NODE_PATH
 The Live page uses the Koinonia 26 Program at a Glance in LIVE_PROGRAM in build.js. Times are scheduled in Lusaka. The composer suggests the current slot and lets the poster choose when the media was captured. The viewer shows the scheduled range, not an invented capture time. Unassigned items appear under Around the conference.
 
 Keep real media in private Storage. Never include story files in static assets. Local replay during Koi 26 offers a browser-only preview where a batch of files can be assigned to a past session without publishing.
+
+The Live composer, filter controls, camera controls, download controls and interaction motion are built from src/live-ui.jsx. Run npm ci, npm run build:live, then node build.js after editing the React source. Commit the generated js/live-ui.js and HTML.
