@@ -527,12 +527,16 @@ const live = { stories:true, file:'live.html', title:'Koi 26 Live', desc:KSEO['l
       <input hidden type="file" id="ld-still" accept="image/*" capture="environment">
       <input hidden type="file" id="ld-clip" accept="video/*" capture="environment">
       <small class="ld-limit">Photos and videos up to 25 MB</small>
-      <div id="ld-preview"></div>
-      <button hidden type="button" id="ld-clear">Remove media</button>
+      <div class="ld-media-preview" hidden>
+        <div id="ld-preview"></div>
+        <button hidden type="button" id="ld-clear" aria-label="Remove media">×</button>
+      </div>
     </fieldset>
     <div class="ld-choice"><label for="ld-choice">When was this?</label><select id="ld-choice" required></select></div>
-    <textarea aria-label="Story text" rows="3" maxlength="300" placeholder="Add a caption or share a thought…"></textarea>
-    <p id="ld-note" role="status"></p><button type="submit" class="btn ld-add">Share story <span aria-hidden="true">↗</span></button></form>
+    <div class="ld-message"><textarea aria-label="Story text" rows="2" maxlength="300" placeholder="Write a status…"></textarea>
+      <button type="submit" class="btn ld-add" aria-label="Share story"><span class="ld-send-label">Share story</span><span aria-hidden="true">➤</span></button>
+    </div>
+    <p id="ld-note" role="status"></p></form>
   </dialog>
   <dialog id="ld-capture" aria-label="Story camera">
     <div class="ld-camera-view"><div class="ld-camera-frame"><video id="ld-camera-preview" autoplay muted playsinline aria-hidden="true"></video></div></div>

@@ -475,6 +475,16 @@
     finally { e.target.value = ''; e.target.disabled = importSession.disabled = false; }
   };
   const clear = $('#ld-clear');
+  const mediaPreview = $('.ld-media-preview');
+  const sendLabel = $('.ld-send-label',submit);
+  function setMediaMode(hasMedia) {
+    composer.toggleAttribute('data-media',hasMedia);
+    mediaPreview.hidden = !hasMedia;
+    clear.hidden = !hasMedia;
+    field.placeholder = hasMedia ? 'Add a caption…' : 'Write a status…';
+    field.rows = hasMedia ? 1 : 2;
+    field.setAttribute('aria-label',hasMedia ? 'Story caption' : 'Story text');
+  }
   const guidance = 'Stories are public. Only share with permission.';
   let file;
   add.onclick = () => {
@@ -498,7 +508,7 @@
     URL.revokeObjectURL(previewUrl);
     previewUrl = file = undefined;
     $('#ld-preview').replaceChildren();
-    clear.hidden = true;
+    setMediaMode(false);
     note.textContent = api?.preview ? 'Local preview · Only you can see this story.' : guidance;
   }
   clear.onclick = resetFile;
@@ -519,7 +529,7 @@
       note.textContent = 'This device cannot preview the file. Try another format.';
     };
     $('#ld-preview').append(preview);
-    clear.hidden = false;
+    setMediaMode(true);
     return true;
   }
   const library = $('#ld-library'), still = $('#ld-still'), clip = $('#ld-clip');
@@ -831,6 +841,7 @@
     if (!body && !file) { note.textContent = 'Add something to your story first.'; return; }
     choice.disabled = field.disabled = sources.disabled = submit.disabled = $('#ld-compose .ld-close').disabled = true;
     note.textContent = 'Posting…';
+    sendLabel.textContent = 'Posting…';
     try {
       await api.post(day,body,file,choice.value);
       filter.value = '';
@@ -839,7 +850,10 @@
       strip.scrollLeft = 0;
       await refresh();
     } catch { note.textContent = 'Could not post. Check your connection and try again.'; }
-    finally { choice.disabled = field.disabled = sources.disabled = submit.disabled = $('#ld-compose .ld-close').disabled = false; }
+    finally {
+      choice.disabled = field.disabled = sources.disabled = submit.disabled = $('#ld-compose .ld-close').disabled = false;
+      sendLabel.textContent = 'Share story';
+    }
   };
 
   updateDay();

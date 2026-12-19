@@ -381,3 +381,53 @@ html:has(.ld dialog[open]){overflow:hidden}
  padding:4px 10px; background:#071329bd; color:#fff; border-radius:20px;
  font-size:13px; font-variant-numeric:tabular-nums;
 }
+
+
+/* Keep the caption, programme picker and send button together while previewing media. */
+#ld-compose .ld-message {
+ display:flex; align-items:flex-end; gap:10px;
+}
+#ld-compose .ld-message textarea {
+ flex:1; min-width:0; min-height:48px; max-height:120px;
+ resize:vertical; border-radius:18px; padding:12px 14px; line-height:1.4;
+}
+#ld-compose .ld-message .ld-add {
+ position:relative; flex:none; display:grid; place-items:center; width:48px; height:48px;
+ padding:0; border-radius:50%; font-size:21px;
+}
+.ld-send-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.ld-media-preview { position:relative; min-height:0; height:100%; }
+#ld-compose[data-media] .ld-sources,#ld-compose[data-media] .ld-limit { display:none; }
+#ld-compose[data-media] #ld-file { min-height:0; }
+#ld-compose[data-media] #ld-preview {
+ display:grid; place-items:center; height:100%; min-height:0; margin:0;
+ border-radius:12px; background:#071329;
+}
+#ld-compose[data-media] #ld-preview > * { max-width:100%; max-height:100%; width:100%; height:100%; min-height:0; object-fit:contain; }
+#ld-compose[data-media] #ld-clear {
+ position:absolute; inset:10px 10px auto auto; width:36px; height:36px;
+ display:grid; place-items:center; padding:0; border-radius:50%;
+ color:#fff; background:#071329bb; font-size:24px; font-weight:500;
+}
+#ld-compose[data-media] {
+ width:min(510px,96vw); height:min(890px,94dvh); max-height:94dvh;
+}
+#ld-compose[data-media] form {
+ height:100%; min-height:0; display:grid;
+ grid-template-rows:auto minmax(120px,1fr) auto auto auto;
+ gap:8px; overflow:auto;
+}
+#ld-compose[data-media] .ld-heading h3 { font-size:20px; }
+#ld-compose[data-media] .ld-choice { gap:3px; font-size:13px; }
+#ld-compose[data-media] .ld-message textarea { font-size:16px; }
+#ld-compose[data-media] #ld-note { margin:0; font-size:12px; line-height:1.3; }
+@media(max-width:860px) {
+ #ld-compose[data-media] { width:100%; max-width:100%; height:100dvh; max-height:100dvh; border-radius:0; }
+ #ld-compose[data-media] form { padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom)); }
+}
+@media(max-height:420px) {
+ #ld-compose[data-media] form { grid-template-rows:auto minmax(100px,1fr) auto auto auto; }
+}
+#ld-compose .ld-message .ld-add > span[aria-hidden="true"] {
+ position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;
+}

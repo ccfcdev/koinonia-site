@@ -18,7 +18,7 @@
 <link rel="preload" href="/assets/fonts/BricolageGrotesque-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/fonts.css?v=4e809ffc"><link rel="stylesheet" href="/css/site.css?v=697eda00"><link rel="stylesheet" href="/css/core.css?v=56a92e03"><link rel="stylesheet" href="/css/minimal.css?v=dd0157e6">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"EventSeries","name":"Koinonia Experience","url":"https://koinonia.ccfczambia.org/","description":"The annual December family conference of Christ Connect Family Church in Lusaka, Zambia.","organizer":{"@type":"Organization","name":"Christ Connect Family Church Zambia","url":"https://ccfczambia.org/"},"location":{"@type":"Place","name":"Lusaka, Zambia","address":{"@type":"PostalAddress","addressLocality":"Lusaka","addressCountry":"ZM"}}}</script>
-<link rel="stylesheet" href="/css/live.css?v=9ba83370"><script defer src="/js/live.js?v=b11ca5a2"></script>
+<link rel="stylesheet" href="/css/live.css?v=f399f9da"><script defer src="/js/live.js?v=a29b068f"></script>
 </head>
 <body>
 <a class="sr" href="#main">Skip to content</a>
@@ -117,12 +117,16 @@
       <input hidden type="file" id="ld-still" accept="image/*" capture="environment">
       <input hidden type="file" id="ld-clip" accept="video/*" capture="environment">
       <small class="ld-limit">Photos and videos up to 25 MB</small>
-      <div id="ld-preview"></div>
-      <button hidden type="button" id="ld-clear">Remove media</button>
+      <div class="ld-media-preview" hidden>
+        <div id="ld-preview"></div>
+        <button hidden type="button" id="ld-clear" aria-label="Remove media">×</button>
+      </div>
     </fieldset>
     <div class="ld-choice"><label for="ld-choice">When was this?</label><select id="ld-choice" required></select></div>
-    <textarea aria-label="Story text" rows="3" maxlength="300" placeholder="Add a caption or share a thought…"></textarea>
-    <p id="ld-note" role="status"></p><button type="submit" class="btn ld-add">Share story <span aria-hidden="true">↗</span></button></form>
+    <div class="ld-message"><textarea aria-label="Story text" rows="2" maxlength="300" placeholder="Write a status…"></textarea>
+      <button type="submit" class="btn ld-add" aria-label="Share story"><span class="ld-send-label">Share story</span><span aria-hidden="true">➤</span></button>
+    </div>
+    <p id="ld-note" role="status"></p></form>
   </dialog>
   <dialog id="ld-capture" aria-label="Story camera">
     <div class="ld-camera-view"><div class="ld-camera-frame"><video id="ld-camera-preview" autoplay muted playsinline aria-hidden="true"></video></div></div>
