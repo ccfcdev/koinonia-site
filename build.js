@@ -506,10 +506,10 @@ const live = { stories:true, file:'live.html', title:'Koi 26 Live', desc:KSEO['l
     <script type="application/json" id="ld-data">${JSON.stringify(LIVE_PROGRAM).replace(/</g,'\\u003c')}</script>
   </div>
   <dialog id="ld-view" aria-label="Day stories">
-    <div id="ld-progress"></div>
+    <div id="ld-progress" aria-hidden="true"></div>
     <div class="ld-controls" id="ld-view-actions"></div>
-    <button id="ld-prev" aria-label="Previous story">‹</button><div id="ld-frame"></div><button id="ld-next" aria-label="Next story">›</button>
-    <div id="ld-caption"><strong></strong><small></small><p></p></div>
+    <div id="ld-frame"></div><button id="ld-prev" type="button" aria-label="Previous story"></button><button id="ld-next" type="button" aria-label="Next story"></button>
+    <div id="ld-caption" hidden><p></p></div>
   </dialog>
   <dialog id="ld-compose" aria-labelledby="ld-title"></dialog>
   <div id="ld-motion" aria-hidden="false"></div>

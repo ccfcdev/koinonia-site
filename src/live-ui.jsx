@@ -223,14 +223,15 @@ const Composer = forwardRef(function Composer({dialog,day,sessions,onCamera,onPo
   </form>;
 });
 
-const ViewerControls=forwardRef(function ViewerControls({onDownload,onShare,onRemove,onPause,onClose,viewer},ref){
-  const [story,setStory]=useState({label:'',removable:false,video:false,paused:false});
+const ViewerControls=forwardRef(function ViewerControls({onDownload,onShare,onRemove,onPause,onHold,onSound,onClose,viewer},ref){
+  const [story,setStory]=useState({label:'',session:'',removable:false,video:false,muted:true,paused:false});
+  const [menu,setMenu]=useState(false);
+  const menuTrigger=useRef(null), menuClose=useRef(null);
   const [busy,setBusy]=useState(false);
   const [feedback,setFeedback]=useState('');
   const [share,setShare]=useState(null), [preparing,setPreparing]=useState(false);
-  const shareRequest=useRef(0), lastShare=useRef(null);
-  if(share)lastShare.current=share;
-  const shareInfo=share||lastShare.current;
+  const shareRequest=useRef(0);
+  const shareInfo=share;
   useImperativeHandle(ref,()=>({update:patch=>setStory(current=>({...current,...patch}))}));
   useEffect(()=>{
     if(!viewer.open||!story.id)return;
@@ -238,19 +239,26 @@ const ViewerControls=forwardRef(function ViewerControls({onDownload,onShare,onRe
     return()=>cancelAnimationFrame(frame);
   },[story.id,viewer]);
   useEffect(()=>{
-    const reset=()=>{setFeedback('');closeShare();};
+    const reset=()=>{setFeedback('');closeMenu(false);};
     viewer.addEventListener('close',reset);
     return ()=>viewer.removeEventListener('close',reset);
   },[viewer]);
-  useEffect(()=>{closeShare();},[story.id]);
-  useEffect(()=>{
-    if(share) viewer.querySelector('.ld-share-head button')?.focus({preventScroll:true});
-  },[!!share]);
-  function closeShare(){
-    shareRequest.current++;
+  useEffect(()=>{closeMenu(false);},[story.id]);
+  useLayoutEffect(()=>{
+    if(menu)menuClose.current?.focus({preventScroll:true});
+  },[menu,!!share]);
+  function openMenu(){
+    onHold(true);
     setShare(null);
+    setFeedback('');
+    setMenu(true);
+  }
+  function closeMenu(restoreFocus=true){
+    shareRequest.current++;
     setPreparing(false);
-    if(viewer.open&&viewer.querySelector('.ld-share-layer')?.contains(document.activeElement))viewer.querySelector('#ld-share')?.focus({preventScroll:true});
+    setMenu(false);
+    if(viewer.open)onHold(false);
+    if(restoreFocus&&viewer.open)menuTrigger.current?.focus({preventScroll:true});
   }
   function nativeData(info){
     if(typeof navigator.share !== 'function')return null;
@@ -261,7 +269,7 @@ const ViewerControls=forwardRef(function ViewerControls({onDownload,onShare,onRe
   }
   async function nativeShare(data,info){
     const request=shareRequest.current;
-    try{await navigator.share(data);if(request===shareRequest.current)closeShare();}
+    try{await navigator.share(data);if(request===shareRequest.current)closeMenu();}
     catch(error){
       if(error.name!=='AbortError'&&request===shareRequest.current){
         if(info)setShare(info);
@@ -290,7 +298,7 @@ const ViewerControls=forwardRef(function ViewerControls({onDownload,onShare,onRe
     }
   }
   async function copyLink(){
-    try{await navigator.clipboard.writeText(share.url);setFeedback('Story link copied');closeShare();}
+    try{await navigator.clipboard.writeText(share.url);setFeedback('Story link copied');closeMenu();}
     catch{setFeedback('Select the story link to copy it.');}
   }
   async function download(){
@@ -301,29 +309,46 @@ const ViewerControls=forwardRef(function ViewerControls({onDownload,onShare,onRe
     finally{setBusy(false);}
   }
   return <>
-    <span className="ld-view-label">{story.label}</span>
-    <button type="button" id="ld-remove" hidden={!story.removable} onClick={onRemove}>Remove</button>
-    <button type="button" id="ld-pause" hidden={story.video} onClick={onPause}>{story.paused?'Play':'Pause'}</button>
-    <button type="button" id="ld-download" aria-label="Download story" title="Download story" onClick={download} disabled={busy}>
-      {busy?<Spinner/>:<span aria-hidden="true">↓</span>}
+    <button type="button" aria-label="Close stories" className="ld-close" onClick={onClose}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
     </button>
-    <button type="button" id="ld-share" aria-label="Share story" title="Share story" onClick={beginShare}>
-      <svg className="ld-share-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V2m-4 4 4-4 4 4M7 8H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-2"/></svg>
+    <div className="ld-view-heading">
+      <strong>{story.label}</strong>
+      <small>{story.session}</small>
+    </div>
+    <button ref={menuTrigger} type="button" className="ld-story-more" aria-label="Story options" aria-expanded={menu} aria-haspopup="dialog" onClick={openMenu}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
     </button>
-    <button type="button" aria-label="Close stories" className="ld-close" onClick={()=>{if(share)closeShare();else onClose();}}>×</button>
-    <span className="ld-download-feedback" role="status">{feedback}</span>
-    {shareInfo&&<MotionLayer open={!!share} className="ld-share-layer" surface=".ld-share-sheet" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeShare();}}}>
-      <button className="ld-share-scrim" type="button" onClick={closeShare} aria-label="Close sharing options"/>
-      <section className="ld-share-sheet" role="dialog" aria-label="Share story options">
-        <div className="ld-share-head"><strong>Share story</strong><button type="button" aria-label="Close sharing options" onClick={closeShare}>×</button></div>
-        {typeof navigator.share==='function'&&<button type="button" className="ld-share-apps" disabled={preparing||!nativeData(shareInfo)} onClick={()=>nativeShare(nativeData(shareInfo),shareInfo)}>
-          {preparing?'Preparing media…':nativeData(shareInfo)?.files?'Share media to apps':'Share link to apps'}
-        </button>}
-        <a className="ld-share-whatsapp" href={'https://wa.me/?text='+encodeURIComponent(shareInfo.linkText+'\n'+shareInfo.url)} target="_blank" rel="noopener">Share link on WhatsApp <span aria-hidden="true">↗</span></a>
-        <button type="button" className="ld-share-copy" onClick={copyLink}>Copy story link</button>
-        <input aria-label="Story link" value={shareInfo.url} readOnly onFocus={e=>e.target.select()}/>
+    {!menu&&<span className="ld-download-feedback" role="status">{feedback}</span>}
+    <MotionLayer open={menu} className="ld-share-layer" surface=".ld-share-sheet" onKeyDown={event=>{
+      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeMenu();}
+      if(event.key==='Tab'){
+        const items=[...event.currentTarget.querySelectorAll('.ld-share-sheet :is(button:not(:disabled),a,input)')];
+        const first=items[0], last=items.at(-1);
+        if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
+        if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
+      }
+    }}>
+      <button className="ld-share-scrim" type="button" tabIndex={-1} onClick={()=>closeMenu()} aria-label="Dismiss story options"/>
+      <section className="ld-share-sheet" role="dialog" aria-modal="true" aria-label={share?'Share story options':'Story options'}>
+        <div className="ld-share-head"><strong>{share?'Share story':'Story options'}</strong><button ref={menuClose} type="button" aria-label={share?'Close sharing options':'Done'} onClick={()=>closeMenu()}>×</button></div>
+        {share&&shareInfo?<div className="ld-story-option-list">
+          {typeof navigator.share==='function'&&<button type="button" className="ld-share-apps" disabled={preparing||!nativeData(shareInfo)} onClick={()=>nativeShare(nativeData(shareInfo),shareInfo)}>
+            {preparing?'Preparing media…':nativeData(shareInfo)?.files?'Share media to apps':'Share link to apps'}
+          </button>}
+          <a className="ld-share-whatsapp" href={'https://wa.me/?text='+encodeURIComponent(shareInfo.linkText+'\n'+shareInfo.url)} target="_blank" rel="noopener">Share link on WhatsApp <span aria-hidden="true">↗</span></a>
+          <button type="button" onClick={copyLink}>Copy story link</button>
+          <input aria-label="Story link" value={shareInfo.url} readOnly onFocus={e=>e.target.select()}/>
+        </div>:<div className="ld-story-option-list">
+          <button type="button" onClick={beginShare}>Share story</button>
+          <button type="button" disabled={busy} onClick={download}>Download story {busy&&<Spinner/>}</button>
+          <button type="button" onClick={()=>{onPause();closeMenu();}}>{story.paused?'Resume':'Pause'} playback</button>
+          {story.video&&<button type="button" onClick={()=>{onSound();closeMenu();}}>{story.muted?'Turn on sound':'Mute sound'}</button>}
+          {story.removable&&<button type="button" className="ld-story-remove" onClick={onRemove}>Remove story</button>}
+        </div>}
+        {menu&&feedback&&<p className="ld-story-feedback" role="status">{feedback}</p>}
       </section>
-    </MotionLayer>}
+    </MotionLayer>
   </>;
 });
 

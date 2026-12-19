@@ -36,7 +36,6 @@
     root.dataset.replay = 'true';
     document.title = 'Koi 26 | ' + (archive ? 'Members’ gallery' : 'Day gallery');
   }
-  const title = 'Koi 26 | Day ' + day;
   const date = new Date(start + (day - 1) * 86400000);
   $('#ld-number').textContent = day;
   $('#ld-date').textContent = date.toLocaleDateString('en-GB', {
@@ -129,7 +128,7 @@
     filter.add(new Option(session.name,session.from));
     importSession.add(new Option(name,session.from));
   }
-  let kind = 'all', activeId, paused = false;
+  let kind = 'all', activeId, paused = false, menuOpen = false, holding = false, muted = true;
   const filterUI=window.KoiLiveUI.filters($('#ld-react-filters'),{
     onChange(value){ kind=value;render(); }
   });
@@ -265,14 +264,18 @@
     }
   }
   function show(i) {
+    if (viewer.hasAttribute('data-dismissing')) return;
     timer?.cancel();
-    if (i >= playback.length) return viewer.close();
+    timer = null;
+    if (i >= playback.length) return closeViewer();
     index = Math.max(0,i);
     const s = playback[index];
     activeId = s.id;
     seen.add(s.id);
     try { sessionStorage.setItem('k26-seen',JSON.stringify([...seen].slice(-200))); } catch {}
-    $('#ld-prev').hidden = !index;
+    const previous = $('#ld-prev');
+    previous.setAttribute('aria-disabled',String(!index));
+    previous.tabIndex = index ? 0 : -1;
     const progress = $('#ld-progress');
     progress.replaceChildren();
     const bars = playback.map((_,n) => {
@@ -283,27 +286,28 @@
     });
 
     const session = groupOf(s);
-    $('#ld-caption strong').textContent = session.name;
-    $('#ld-caption small').textContent = [title,range(session)].filter(Boolean).join(' · ');
-    $('#ld-caption p').textContent = s.media ? s.body : '';
+    const caption = s.media ? s.body : '';
+    $('#ld-caption').hidden = !caption;
+    $('#ld-caption p').textContent = caption;
     clearMedia(frame);
     frame.removeAttribute('aria-busy');
     frame.className = '';
     frame.textContent = s.media ? '' : s.body;
     const video = s.media?.type === 'video';
     paused = !video && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    viewerUI.update({id:s.id,label:s.name + '  ·  ' + (index+1) + ' / ' + playback.length,removable:s.removable,video,paused});
+    viewerUI.update({id:s.id,label:s.name,session:[session.name,range(session)].filter(Boolean).join(' · '),removable:s.removable,video,muted,paused});
     if (s.body?.length > 100 && !s.media) frame.style.fontSize = 'clamp(20px,3.4dvh,32px)';
     else frame.style.fontSize = '';
     if (s.media) {
       const el = mediaElement(s.media);
       el.onerror = () => { frame.textContent = 'Media unavailable'; };
       if (video) {
-        el.muted = el.autoplay = true;
+        el.controls = false;
+        el.muted = muted;
         el.ontimeupdate = () => {
-          if (el.duration) bars[index].style.width = el.currentTime / el.duration * 100 + '%';
+          if (el.duration) bars[i].style.width = el.currentTime / el.duration * 100 + '%';
         };
-        el.onended = () => show(index+1);
+        el.onended = () => { if (frame.contains(el)) show(i+1); };
       }
       frame.append(el);
       if (s.media.path) {
@@ -312,16 +316,15 @@
           if (!frame.contains(el)) return;
           frame.removeAttribute('aria-busy');
           if (!el.src) frame.textContent = 'Media unavailable';
-          if (!video && !paused) timer.play();
+          syncPlayback();
         });
       }
     }
     if (!video) {
       timer = bars[index].animate([{width:'0%'},{width:'100%'}],{duration:8500,fill:'forwards'});
       timer.onfinish = () => show(index+1);
-      if (s.media?.path) timer.pause();
-      if (paused) timer.pause();
     }
+    syncPlayback();
   }
   async function removeCurrent() {
     const story = playback[index];
@@ -330,31 +333,85 @@
     try { await api.remove(story); await refresh(); }
     catch { status.textContent = 'Could not remove the story. Try again.'; }
   }
+  function syncPlayback() {
+    const shouldPause = !viewer.open || paused || menuOpen || holding || frame.hasAttribute('aria-busy') || viewer.hasAttribute('data-dismissing');
+    const video = frame.querySelector('video');
+    if (shouldPause) { timer?.pause(); video?.pause(); }
+    else {
+      timer?.play();
+      video?.play().catch(error=>{
+        if(error.name==='NotAllowedError' && frame.contains(video) && viewer.open){
+          paused=true;
+          viewerUI.update({paused});
+        }
+      });
+    }
+  }
   function togglePause() {
-    paused=!paused;
-    if (paused || frame.hasAttribute('aria-busy')) timer?.pause();
-    else timer?.play();
+    paused = !paused;
+    syncPlayback();
     viewerUI.update({paused});
   }
-  let touch;
-  frame.ontouchstart = e => { touch = e.touches[0]; };
-  frame.ontouchend = e => {
-    if (!touch) return;
-    if (e.target.tagName === 'VIDEO' && touch.clientY > e.target.getBoundingClientRect().bottom - 60) return;
-    const dx = e.changedTouches[0].clientX - touch.clientX;
-    const dy = e.changedTouches[0].clientY - touch.clientY;
-    if (Math.abs(dx) > Math.max(50,Math.abs(dy))) show(index + (dx < 0 ? 1 : -1));
-    touch = null;
-  };
-  $('#ld-next').onclick = () => show(index+1);
-  $('#ld-prev').onclick = () => show(index-1);
-  viewer.onkeydown = e => {
-    if (e.target.tagName === 'VIDEO') return;
-    if (e.key === 'ArrowRight') show(index+1);
-    if (e.key === 'ArrowLeft') show(index-1);
+  function toggleSound() {
+    const video = frame.querySelector('video');
+    if (!video) return;
+    video.muted = muted = !muted;
+    viewerUI.update({muted});
+  }
+  function closeViewer() {
+    timer?.pause();
+    frame.querySelector('video')?.pause();
+    motionUI.dismiss(viewer);
+  }
+  let gesture, holdTimer, suppressClick = 0;
+  const surface = target => target.closest('#ld-frame,#ld-prev,#ld-next');
+  viewer.addEventListener('pointerdown', event => {
+    if (!surface(event.target) || !event.isPrimary || event.button !== 0 || menuOpen) return;
+    suppressClick = 0;
+    gesture = {x:event.clientX,y:event.clientY,id:event.pointerId};
+    holdTimer = setTimeout(() => { holding = true; syncPlayback(); },220);
+  });
+  viewer.addEventListener('pointermove', event => {
+    if (gesture?.id !== event.pointerId) return;
+    if (Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>12) clearTimeout(holdTimer);
+  });
+  function finishGesture(event) {
+    if (gesture?.id !== event.pointerId) return;
+    clearTimeout(holdTimer);
+    const dx = event.clientX-gesture.x, dy = event.clientY-gesture.y;
+    const wasHolding = holding;
+    gesture = null;
+    holding = false;
+    if (wasHolding) { suppressClick = performance.now()+400; syncPlayback(); }
+    if (event.type !== 'pointerup') return;
+    if (Math.abs(dx)>Math.max(50,Math.abs(dy))) {
+      suppressClick = performance.now()+400;
+      if (dx<0 || index>0) show(index+(dx<0?1:-1));
+    } else if (dy>65 && dy>Math.abs(dx)) {
+      suppressClick = performance.now()+400;
+      closeViewer();
+    }
+  }
+  window.addEventListener('pointerup',finishGesture);
+  window.addEventListener('pointercancel',finishGesture);
+  viewer.addEventListener('contextmenu',event=>{if(surface(event.target))event.preventDefault();});
+  function navigate(event,direction) {
+    if (!menuOpen && index+direction>=0 && (!event.detail || performance.now()>=suppressClick)) show(index+direction);
+  }
+  $('#ld-next').onclick = event => navigate(event,1);
+  $('#ld-prev').onclick = event => navigate(event,-1);
+  viewer.onkeydown = event => {
+    if (menuOpen) return;
+    if (event.key === 'ArrowRight') { event.preventDefault(); show(index+1); }
+    if (event.key === 'ArrowLeft' && index>0) { event.preventDefault(); show(index-1); }
+    if (event.code === 'Space' && event.target === viewer) { event.preventDefault(); togglePause(); }
   };
   viewer.onclose = () => {
     timer?.cancel();
+    clearTimeout(holdTimer);
+    gesture = null;
+    holding = menuOpen = false;
+    suppressClick = 0;
     clearMedia(frame);
     frame.replaceChildren();
     render();
@@ -555,9 +612,6 @@
 
   function prepareShare() {
     const story=currentStory();
-    if (!story.media || story.media.type !== 'video') {
-      if(!paused) togglePause();
-    } else frame.querySelector('video')?.pause();
     // Links always use the guarded story viewer and never the underlying media URL.
     const url=new URL('/live',location.origin);
     url.searchParams.set('day',day);
@@ -578,9 +632,12 @@
       }
     };
   }
-  const viewerUI=window.KoiLiveUI.viewer($('#ld-view-actions'),{viewer,onDownload:downloadCurrent,onShare:prepareShare,onRemove:removeCurrent,onPause:togglePause,onClose:()=>{timer?.pause();frame.querySelector('video')?.pause();motionUI.dismiss(viewer);}});
+  const viewerUI=window.KoiLiveUI.viewer($('#ld-view-actions'),{
+    viewer,onDownload:downloadCurrent,onShare:prepareShare,onRemove:removeCurrent,onPause:togglePause,
+    onHold:open=>{menuOpen=open;syncPlayback();},onSound:toggleSound,onClose:closeViewer
+  });
   const motionUI=window.KoiLiveUI.motion($('#ld-motion'),root);
-  viewer.addEventListener('cancel',e=>{e.preventDefault();timer?.pause();frame.querySelector('video')?.pause();motionUI.dismiss(viewer);});
+  viewer.addEventListener('cancel',event=>{event.preventDefault();closeViewer();});
 
   // One camera screen, with native capture as a fallback on browsers without live camera access.
   const camera = $('#ld-capture'), cameraPreview = $('#ld-camera-preview');
